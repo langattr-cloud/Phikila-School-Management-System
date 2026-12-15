@@ -271,17 +271,11 @@ def download_marks_template(
     from fastapi.responses import StreamingResponse
 
     exam = _exam(db, principal.school_id, exam_id)
-    assignment = _assignment(db, principal.school_id, exam_id, subject_id,
-                             db.query(m.ExamSubject.academic_year_id).filter(
-                                 m.ExamSubject.school_id == principal.school_id,
-                                 m.ExamSubject.exam_id == exam_id,
-                                 m.ExamSubject.subject_id == subject_id,
-                             ).scalar(),
-                             db.query(m.ExamSubject.school_class_id).filter(
-                                 m.ExamSubject.school_id == principal.school_id,
-                                 m.ExamSubject.exam_id == exam_id,
-                                 m.ExamSubject.subject_id == subject_id,
-                             ).scalar())
+    assignment = db.query(m.ExamSubject).filter(
+        m.ExamSubject.school_id == principal.school_id,
+        m.ExamSubject.exam_id == exam_id,
+        m.ExamSubject.subject_id == subject_id,
+    ).first()
     if not assignment:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Subject assignment not found.")
     if exam.status != "active":
