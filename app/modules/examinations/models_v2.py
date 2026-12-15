@@ -32,3 +32,19 @@ class ExamEntry(Base):
 class GradeScale(Base):
     __tablename__ = "grade_scales"; __table_args__ = (UniqueConstraint("school_id", "grade", name="uq_grade_scale"), {"extend_existing": True})
     id = Column(Integer, primary_key=True, index=True); school_id = Column(Integer, primary_key=False, nullable=False, index=True); grade = Column(String(5), nullable=False); min_score = Column(Float, nullable=False); max_score = Column(Float, nullable=False); points = Column(Integer); description = Column(String(100)); education_level = Column(String(20), nullable=True)
+
+
+class ExaminationWorkflowAudit(Base):
+    """Append-only record of examination workflow decisions and mark amendments."""
+    __tablename__ = "examination_workflow_audit"
+    __table_args__ = {"extend_existing": True}
+    id = Column(Integer, primary_key=True, index=True)
+    school_id = Column(Integer, nullable=False, index=True)
+    exam_id = Column(Integer, ForeignKey("examinations_v2.id", ondelete="CASCADE"), nullable=False, index=True)
+    actor_user_id = Column(String(64), nullable=False)
+    actor_email = Column(String(160))
+    action = Column(String(40), nullable=False)
+    from_status = Column(String(40))
+    to_status = Column(String(40))
+    details = Column(Text)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
