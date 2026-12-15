@@ -351,6 +351,8 @@ async def import_marks_excel(
         sheet = workbook.active
         iterator = sheet.iter_rows(values_only=True)
         headers = [str(value or "").strip().lower() for value in next(iterator, ())]
+        while headers and not headers[-1]:
+            headers.pop()
         required = {"admission_number", "score"}
         if not required.issubset(set(headers)):
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -362,9 +364,15 @@ async def import_marks_excel(
         seen = set()
         errors = []
         for row_number, values in enumerate(iterator, start=2):
+            if row_number > 2001:
+                raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "A single import can contain at most 2,000 marks.")
             if not any(value not in (None, "") for value in values):
                 continue
-            admission = str(values[positions["admission_number"]] or "").strip()
+            admission_index = positions["admission_number"]
+            if admission_index >= len(values):
+                errors.append(f"Row {row_number}: admission_number and score are required.")
+                continue
+            admission = str(values[admission_index] or "").strip()
             raw_score = values[positions["score"]] if positions["score"] < len(values) else None
             remarks = ""
             if "remarks" in positions and positions["remarks"] < len(values):
