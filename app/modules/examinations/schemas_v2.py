@@ -7,8 +7,8 @@ from .grading import EDUCATION_LEVELS
 class SeriesCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     level_id: int = Field(ge=1)
-    academic_year_id: int | None = None
-    term_id: int | None = None
+    academic_year_id: int = Field(ge=1)
+    term_id: int = Field(ge=1)
 
 class SeriesUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
