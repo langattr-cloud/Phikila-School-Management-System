@@ -270,19 +270,10 @@ def approve_results(exam_id: int, payload: WorkflowNote, db: Session = Depends(g
     _workflow_role(principal, "examination_officer", "admin")
     exam = _exam(db, principal.school_id, exam_id)
     if exam.status != "verified":
-        raise HTTPException(status.HTTP_409_CONFLICT, "The Examination Officer must verify results before approval.")
-    old = exam.status; exam.status = "approved"
-    _workflow_audit(db, principal, exam, "approved_by_examination_officer", old, exam.status, payload.note)
-    db.commit(); db.refresh(exam); return exam
-
-@router.post("/examinations/{exam_id}/release", response_model=s.ExaminationResponse)
-def release_results(exam_id: int, payload: WorkflowNote, db: Session = Depends(get_db), principal: Principal = Depends(require_role("viewer"))):
-    _workflow_role(principal, "admin", "headteacher")
-    exam = _exam(db, principal.school_id, exam_id)
-    if exam.status != "approved":
-        raise HTTPException(status.HTTP_409_CONFLICT, "Examination Officer approval is required before release.")
-    old = exam.status; exam.status = "published"
-    _workflow_audit(db, principal, exam, "officially_released", old, exam.status, payload.note)
+        raise HTTPException(status.HTTP_409_CONFLICT, "Only verified results can be finally approved and released by the Examination Officer.")
+    old = exam.status
+    exam.status = "published"
+    _workflow_audit(db, principal, exam, "approved_and_officially_released_by_examination_officer", old, exam.status, payload.note)
     db.commit(); db.refresh(exam); return exam
 
 @router.get("/examinations/{exam_id}/audit", response_model=list[dict])
