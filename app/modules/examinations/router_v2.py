@@ -120,6 +120,8 @@ def _assert_mutable(exam):
 def _validate_assignment(db, school_id, exam, payload):
     if payload.academic_year_id != exam.series.academic_year_id:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Subject assignment must use the examination series academic year.")
+    if exam.series.level_id is not None and payload.level_id != exam.series.level_id:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Subject assignment must use the examination series education level.")
     if not db.query(AcademicYear.id).filter(AcademicYear.id == payload.academic_year_id, AcademicYear.school_id == school_id).first():
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Academic year does not belong to this school.")
     if not db.query(Level.id).filter(Level.id == payload.level_id, Level.school_id == school_id).first():
@@ -132,6 +134,8 @@ def list_series(db: Session = Depends(get_db), principal: Principal = Depends(re
 
 @router.post("/examinations/series", response_model=s.SeriesResponse, status_code=201)
 def create_series(payload: s.SeriesCreate, db: Session = Depends(get_db), principal: Principal = Depends(require_role("admin"))):
+    if not db.query(Level.id).filter(Level.id == payload.level_id, Level.school_id == principal.school_id).first():
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Education level does not belong to this school.")
     if payload.academic_year_id is not None and not db.query(AcademicYear.id).filter(AcademicYear.id == payload.academic_year_id, AcademicYear.school_id == principal.school_id).first():
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Academic year does not belong to this school.")
     if payload.term_id is not None:
@@ -147,8 +151,13 @@ def update_series(series_id: int, payload: s.SeriesUpdate, db: Session = Depends
     if x.status == "locked":
         raise HTTPException(status.HTTP_409_CONFLICT, "Locked examination series cannot be changed.")
     data = payload.model_dump(exclude_unset=True)
+    level_id = data.get("level_id", x.level_id)
     year_id = data.get("academic_year_id", x.academic_year_id)
     term_id = data.get("term_id", x.term_id)
+    if level_id is not None and not db.query(Level.id).filter(Level.id == level_id, Level.school_id == principal.school_id).first():
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Education level does not belong to this school.")
+    if x.level_id is not None and level_id != x.level_id and db.query(m.ExaminationV2.id).filter(m.ExaminationV2.series_id == x.id).first():
+        raise HTTPException(status.HTTP_409_CONFLICT, "The level cannot be changed after examinations have been added to this series.")
     if year_id is not None and not db.query(AcademicYear.id).filter(AcademicYear.id == year_id, AcademicYear.school_id == principal.school_id).first():
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Academic year does not belong to this school.")
     if term_id is not None:
