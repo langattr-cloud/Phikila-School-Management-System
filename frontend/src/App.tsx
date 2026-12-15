@@ -101,6 +101,7 @@ function routeFor(pathname: string): ReactNode {
     case '/students/list': return <StudentsPage />
     case '/students/import': return <StudentImportPage />
     case '/examinations': return <ExaminationDashboardPage />
+    case '/examinations/levels': return <LevelsPage />
     case '/examinations/setup': return <ExaminationSetupPage />
     case '/examinations/legacy-setup': return <ExaminationsPage />
     case '/examinations/marks-access': return <MarkAccessPage />
