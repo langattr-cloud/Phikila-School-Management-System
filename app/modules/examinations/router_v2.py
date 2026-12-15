@@ -224,7 +224,7 @@ def _workflow_audit(db, principal, exam, action, previous, next_status, note=Non
 
 @router.post("/examinations/{exam_id}/submit", response_model=s.ExaminationResponse)
 def submit_results(exam_id: int, payload: WorkflowNote, db: Session = Depends(get_db), principal: Principal = Depends(require_role("viewer"))):
-    _workflow_role(principal, "teacher", "scheduler", "admin", "examination_officer")
+    _workflow_role(principal, "scheduler", "admin", "examination_officer")
     exam = _exam(db, principal.school_id, exam_id)
     if exam.status != "active":
         raise HTTPException(status.HTTP_409_CONFLICT, "Only active examinations can be submitted.")
@@ -344,9 +344,16 @@ def enter_scores(exam_id: int, payload: s.BulkScoreEntry, db: Session = Depends(
             _, level = resolve_student_education_level(db, student, getattr(exam.series, "academic_year_id", None)); grade = compute_grade(db, principal.school_id, level, e.score, assignment.total_marks)
         row = db.query(m.ExamEntry).filter(m.ExamEntry.exam_id == exam_id, m.ExamEntry.student_id == e.student_id, m.ExamEntry.subject_id == e.subject_id).first()
         if row:
-            row.score, row.grade, row.position, row.remarks, row.entered_by = e.score, grade, e.position, e.remarks, principal.email or principal.user_id; updated += 1
+            previous_score = row.score
+            row.score, row.grade, row.position, row.remarks, row.entered_by = e.score, grade, e.position, e.remarks, principal.email or principal.user_id
+            detail = f"student_id={e.student_id}; subject_id={e.subject_id}; old_score={previous_score}; new_score={e.score}"
+            db.add(m.ExaminationWorkflowAudit(school_id=principal.school_id, exam_id=exam_id, actor_user_id=principal.user_id, actor_email=principal.email, action="mark_amended", from_status=exam.status, to_status=exam.status, details=detail))
+            updated += 1
         else:
-            db.add(m.ExamEntry(school_id=principal.school_id, exam_id=exam_id, student_id=e.student_id, subject_id=e.subject_id, score=e.score, grade=grade, position=e.position, remarks=e.remarks, entered_by=principal.email or principal.user_id)); created += 1
+            db.add(m.ExamEntry(school_id=principal.school_id, exam_id=exam_id, student_id=e.student_id, subject_id=e.subject_id, score=e.score, grade=grade, position=e.position, remarks=e.remarks, entered_by=principal.email or principal.user_id))
+            detail = f"student_id={e.student_id}; subject_id={e.subject_id}; score={e.score}"
+            db.add(m.ExaminationWorkflowAudit(school_id=principal.school_id, exam_id=exam_id, actor_user_id=principal.user_id, actor_email=principal.email, action="mark_entered", from_status=exam.status, to_status=exam.status, details=detail))
+            created += 1
     db.commit(); return {"created": created, "updated": updated}
 
 @router.get("/examinations/{exam_id}/entries", response_model=list[s.ExamEntryResponse])
