@@ -192,9 +192,10 @@ export default function ExaminationSetupPage() {
                     <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', marginTop: 'var(--space-3)' }}>
                       {exam.status === 'draft' && <button className="button button--secondary button--sm" disabled={busy} onClick={() => editExam(exam)}>Edit</button>}
                       {exam.status === 'draft' && <button className="button button--primary button--sm" disabled={busy} onClick={() => void changeStatus(exam, 'active')}>Open for Marks</button>}
-                      {exam.status === 'active' && <button className="button button--primary button--sm" disabled={busy} onClick={() => void changeStatus(exam, 'published')}>Publish Results</button>}
+                      
                       {exam.status === 'published' && <button className="button button--secondary button--sm" disabled={busy} onClick={() => void changeStatus(exam, 'locked')}>Lock</button>}
                     </div>
+                    <WorkflowActions exam={exam} onUpdated={load} />
                   </div>)}
                 </div>
               )}
@@ -204,11 +205,11 @@ export default function ExaminationSetupPage() {
           <section className="section">
             <div className="card" style={{ padding: 'var(--space-4)' }}>
               <h2 className="section__title" style={{ marginBottom: '.25rem' }}>3. Continue</h2>
-              <p style={{ color: 'var(--color-ink-muted)', marginTop: 0 }}>After creating the examination, configure its subjects and Grade/Stream scope, then enter marks and publish results.</p>
+              <p style={{ color: 'var(--color-ink-muted)', marginTop: 0 }}>After creating the examination, configure its subjects and Grade/Stream scope, then enter marks. The Examination Officer verifies, approves and officially releases results.</p>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(13rem,1fr))', gap: 'var(--space-2)' }}>
                 <div style={{ padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}><strong>Subjects</strong><p style={{ color: 'var(--color-ink-muted)', fontSize: '.85rem' }}>Use existing subjects. Do not create duplicate subjects here.</p></div>
                 <div style={{ padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}><strong>Grade & Stream</strong><p style={{ color: 'var(--color-ink-muted)', fontSize: '.85rem' }}>Grade is required. Stream is optional where the school does not use streams.</p></div>
-                <div style={{ padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}><strong>Marks & Results</strong><p style={{ color: 'var(--color-ink-muted)', fontSize: '.85rem' }}>Open marks, enter scores, publish results, then lock the examination.</p></div>
+                <div style={{ padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}><strong>Marks & Results</strong><p style={{ color: 'var(--color-ink-muted)', fontSize: '.85rem' }}>Open marks and enter scores. Submit for verification; the Examination Officer gives final approval and releases results. Lock after release.</p></div>
               </div>
             </div>
           </section>
@@ -242,5 +243,42 @@ function ExamForm({ form, series, editing, busy, onChange, onSave, onCancel }: {
       <label className="field"><span className="field__label">Series</span><select className="input" disabled={editing} value={form.series_id} onChange={e => onChange({ ...form, series_id: Number(e.target.value) })}>{series.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
     </div>
     <div style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 'var(--space-3)' }}><button className="button button--primary button--sm" disabled={busy} onClick={onSave}>{editing ? 'Save Changes' : 'Create Examination'}</button><button className="button button--secondary button--sm" disabled={busy} onClick={onCancel}>Cancel</button></div>
+  </div>
+}
+
+function WorkflowActions({ exam, onUpdated }: { exam: Examination; onUpdated: () => void }) {
+  const [message, setMessage] = useState<string | null>(null)
+  const [note, setNote] = useState('')
+  const [audit, setAudit] = useState<{ id: number; actor_email: string | null; action: string; from_status: string | null; to_status: string | null; details: string | null; created_at: string }[]>([])
+  const [showAudit, setShowAudit] = useState(false)
+  async function run(action: 'submit' | 'verify' | 'return' | 'approve') {
+    try {
+      const payload = note.trim()
+      if (action === 'submit') await examinations.submitResults(exam.id, payload)
+      if (action === 'verify') await examinations.verifyResults(exam.id, payload)
+      if (action === 'return') await examinations.returnResults(exam.id, payload)
+      if (action === 'approve') await examinations.approveResults(exam.id, payload)
+      setMessage('Workflow action completed.')
+      setNote('')
+      onUpdated()
+    } catch (err) { setMessage(friendlyApiError(err, 'update examination workflow')) }
+  }
+  async function toggleAudit() {
+    if (!showAudit) { try { setAudit(await examinations.auditTrail(exam.id)) } catch (err) { setMessage(friendlyApiError(err, 'load audit trail')) } }
+    setShowAudit(v => !v)
+  }
+  return <div style={{ marginTop: 'var(--space-3)', paddingTop: 'var(--space-3)', borderTop: '1px solid var(--color-border)' }}>
+    <strong>Results workflow</strong>
+    <p style={{ color: 'var(--color-ink-muted)', fontSize: '.85rem' }}>Current stage: {exam.status.replaceAll('_', ' ')}</p>
+    {message && <Alert tone="info">{message}</Alert>}
+    <input className="input" style={{ maxWidth: '24rem', marginRight: 'var(--space-2)' }} placeholder="Decision note / correction reason" value={note} onChange={e => setNote(e.target.value)} />
+    <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', marginTop: 'var(--space-2)' }}>
+      {exam.status === 'active' && <button className="button button--secondary button--sm" onClick={() => void run('submit')}>Submit for verification</button>}
+      {exam.status === 'submitted_for_verification' && <><button className="button button--secondary button--sm" onClick={() => void run('verify')}>Verify results</button><button className="button button--secondary button--sm" disabled={!note.trim()} onClick={() => void run('return')}>Return for correction</button></>}
+      {exam.status === 'verified' && <><button className="button button--primary button--sm" onClick={() => void run('approve')}>Approve & officially release</button><button className="button button--secondary button--sm" disabled={!note.trim()} onClick={() => void run('return')}>Return for correction</button></>}
+      {exam.status === 'published' && <Badge tone="success">Approved and officially released</Badge>}
+      <button className="button button--ghost button--sm" onClick={() => void toggleAudit()}>{showAudit ? 'Hide audit trail' : 'View audit trail'}</button>
+    </div>
+    {showAudit && <div style={{ marginTop: 'var(--space-2)', overflowX: 'auto' }}><table style={{ width: '100%' }}><thead><tr><th>Date</th><th>Actor</th><th>Action</th><th>Transition</th><th>Note</th></tr></thead><tbody>{audit.map(row => <tr key={row.id}><td>{new Date(row.created_at).toLocaleString()}</td><td>{row.actor_email ?? 'User'}</td><td>{row.action.replaceAll('_', ' ')}</td><td>{row.from_status ?? '—'} → {row.to_status ?? '—'}</td><td>{row.details ?? '—'}</td></tr>)}</tbody></table></div>}
   </div>
 }
