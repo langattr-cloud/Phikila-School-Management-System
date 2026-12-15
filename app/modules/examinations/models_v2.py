@@ -43,7 +43,7 @@ class ExaminationWorkflowAudit(Base):
     exam_id = Column(Integer, ForeignKey("examinations_v2.id", ondelete="CASCADE"), nullable=False, index=True)
     actor_user_id = Column(String(64), nullable=False)
     actor_email = Column(String(160))
-    action = Column(String(40), nullable=False)
+    action = Column(String(80), nullable=False)
     from_status = Column(String(40))
     to_status = Column(String(40))
     details = Column(Text)
