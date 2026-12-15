@@ -52,9 +52,51 @@ function SetupTab({ series, exams, onRefresh, onSelect }: { series: ExamSeries[]
   return <>
     {message && <Alert tone="info">{message}</Alert>}
     <section className="section"><div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><h2 className="section__title">Exam Series</h2><button className="button button--secondary button--sm" onClick={() => setShowSeries(v => !v)}>+ Series</button></div>{showSeries && <NewSeriesForm onCreated={() => { setShowSeries(false); onRefresh() }} onCancel={() => setShowSeries(false)} />}{!series.length ? <EmptyState title="No exam series" description="Create a series before adding examinations." /> : <div style={{ display: 'grid', gap: 'var(--space-2)' }}>{series.map(item => <div className="card" key={item.id} style={{ padding: 'var(--space-3)', display: 'flex', justifyContent: 'space-between' }}><strong>{item.name}</strong><Badge tone={item.status === 'active' ? 'success' : 'warning'}>{item.status}</Badge></div>)}</div>}</section>
-    <section className="section"><div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><h2 className="section__title">Examinations</h2><button className="button button--primary button--sm" disabled={!series.length} onClick={() => setShowExam(v => !v)}>+ Examination</button></div>{showExam && <NewExamForm series={series} onCreated={() => { setShowExam(false); onRefresh() }} onCancel={() => setShowExam(false)} />}{!exams.length ? <EmptyState title="No examinations" description="Create an examination to begin configuration." /> : <div style={{ display: 'grid', gap: 'var(--space-2)' }}>{exams.map(exam => <div className="card" key={exam.id} style={{ padding: 'var(--space-3)' }}><div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-3)', flexWrap: 'wrap' }}><div><strong>{exam.name}</strong><div style={{ color: 'var(--color-ink-muted)', fontSize: '.85rem' }}>{exam.exam_date || 'No date'} · {exam.total_marks} marks · Pass {exam.passing_marks}</div></div><Badge tone={exam.status === 'published' ? 'success' : exam.status === 'locked' ? 'info' : 'warning'}>{exam.status}</Badge></div><div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', marginTop: 'var(--space-3)' }}><button className="button button--secondary button--sm" onClick={() => onSelect(exam)}>Select</button>{exam.status === 'draft' && <button className="button button--secondary button--sm" onClick={() => changeStatus(exam, 'active')}>Open for marks</button>}{exam.status === 'active' && <button className="button button--secondary button--sm" onClick={() => changeStatus(exam, 'published')}>Publish</button>}{exam.status === 'published' && <button className="button button--secondary button--sm" onClick={() => changeStatus(exam, 'locked')}>Lock</button>}</div></div>)}</div>}</section>
+    <section className="section"><div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><h2 className="section__title">Examinations</h2><button className="button button--primary button--sm" disabled={!series.length} onClick={() => setShowExam(v => !v)}>+ Examination</button></div>{showExam && <NewExamForm series={series} onCreated={() => { setShowExam(false); onRefresh() }} onCancel={() => setShowExam(false)} />}{!exams.length ? <EmptyState title="No examinations" description="Create an examination to begin configuration." /> : <div style={{ display: 'grid', gap: 'var(--space-2)' }}>{exams.map(exam => <div className="card" key={exam.id} style={{ padding: 'var(--space-3)' }}><div style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--space-3)', flexWrap: 'wrap' }}><div><strong>{exam.name}</strong><div style={{ color: 'var(--color-ink-muted)', fontSize: '.85rem' }}>{exam.exam_date || 'No date'} · {exam.total_marks} marks · Pass {exam.passing_marks}</div></div><Badge tone={exam.status === 'published' ? 'success' : exam.status === 'locked' ? 'info' : 'warning'}>{exam.status}</Badge></div><div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', marginTop: 'var(--space-3)' }}><button className="button button--secondary button--sm" onClick={() => onSelect(exam)}>Select</button>{exam.status === 'draft' && <button className="button button--secondary button--sm" onClick={() => changeStatus(exam, 'active')}>Open for marks</button>}{exam.status === 'published' && <button className="button button--secondary button--sm" onClick={() => changeStatus(exam, 'locked')}>Lock</button>}<WorkflowActions exam={exam} onUpdated={onRefresh} /></div></div>)}</div>}</section>
     {exams.map(exam => <ConfigurationPanel key={exam.id} exam={exam} onUpdated={onRefresh} />)}
   </>
+}
+
+
+function WorkflowActions({ exam, onUpdated }: { exam: Examination; onUpdated: () => void }) {
+  const [message, setMessage] = useState<string | null>(null)
+  const [note, setNote] = useState('')
+  const [audit, setAudit] = useState<{ id: number; actor_email: string | null; action: string; from_status: string | null; to_status: string | null; details: string | null; created_at: string }[]>([])
+  const [showAudit, setShowAudit] = useState(false)
+  async function run(action: 'submit' | 'verify' | 'return' | 'approve' | 'release') {
+    try {
+      const payload = note.trim()
+      if (action === 'submit') await examinations.submitResults(exam.id, payload)
+      if (action === 'verify') await examinations.verifyResults(exam.id, payload)
+      if (action === 'return') await examinations.returnResults(exam.id, payload)
+      if (action === 'approve') await examinations.approveResults(exam.id, payload)
+      if (action === 'release') await examinations.releaseResults(exam.id, payload)
+      setMessage('Workflow action completed.')
+      setNote('')
+      onUpdated()
+    } catch (err) { setMessage(friendlyApiError(err, 'update examination workflow')) }
+  }
+  async function toggleAudit() {
+    if (!showAudit) {
+      try { setAudit(await examinations.auditTrail(exam.id)) }
+      catch (err) { setMessage(friendlyApiError(err, 'load audit trail')) }
+    }
+    setShowAudit(v => !v)
+  }
+  return <div style={{ marginTop: 'var(--space-3)', paddingTop: 'var(--space-3)', borderTop: '1px solid var(--color-border)' }}>
+    <strong>Results workflow</strong>
+    <p style={{ color: 'var(--color-ink-muted)', fontSize: '.85rem' }}>Current stage: {exam.status.replaceAll('_', ' ')}</p>
+    {message && <Alert tone="info">{message}</Alert>}
+    <input className="input" style={{ maxWidth: '24rem', marginRight: 'var(--space-2)' }} placeholder="Decision note / correction reason" value={note} onChange={e => setNote(e.target.value)} />
+    <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', marginTop: 'var(--space-2)' }}>
+      {exam.status === 'active' && <button className="button button--secondary button--sm" onClick={() => void run('submit')}>Submit for verification</button>}
+      {exam.status === 'submitted_for_verification' && <><button className="button button--secondary button--sm" onClick={() => void run('verify')}>Verify results</button><button className="button button--secondary button--sm" disabled={!note.trim()} onClick={() => void run('return')}>Return for correction</button></>}
+      {exam.status === 'verified' && <><button className="button button--primary button--sm" onClick={() => void run('approve')}>Approve as Examination Officer</button><button className="button button--secondary button--sm" disabled={!note.trim()} onClick={() => void run('return')}>Return for correction</button></>}
+      {exam.status === 'approved' && <button className="button button--primary button--sm" onClick={() => void run('release')}>Official release</button>}
+      <button className="button button--ghost button--sm" onClick={() => void toggleAudit()}>{showAudit ? 'Hide audit trail' : 'View audit trail'}</button>
+    </div>
+    {showAudit && <div style={{ marginTop: 'var(--space-2)', overflowX: 'auto' }}><table style={{ width: '100%' }}><thead><tr><th>Date</th><th>Actor</th><th>Action</th><th>Transition</th><th>Note</th></tr></thead><tbody>{audit.map(row => <tr key={row.id}><td>{new Date(row.created_at).toLocaleString()}</td><td>{row.actor_email ?? 'User'}</td><td>{row.action.replaceAll('_', ' ')}</td><td>{row.from_status ?? '—'} → {row.to_status ?? '—'}</td><td>{row.details ?? '—'}</td></tr>)}</tbody></table></div>}
+  </div>
 }
 
 function ConfigurationPanel({ exam, onUpdated }: { exam: Examination; onUpdated: () => void }) {
