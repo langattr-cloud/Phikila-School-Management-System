@@ -146,11 +146,19 @@ export default function ExaminationDashboardPage() {
                 <Link className="button button--secondary button--sm" to="/examinations/levels">Manage levels</Link>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(12rem,1fr))', gap: 'var(--space-3)', marginTop: '8px' }}>
-                {['Pre-School', 'Primary', 'Junior Secondary', 'Senior Secondary'].map(label => (
-                  <div key={label} style={{ padding: '9px 11px', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}>
-                    <strong>{label}</strong>
-                    <p style={{ color: 'var(--color-ink-muted)', fontSize: '.85rem', margin: '.35rem 0 .7rem' }}>{levels.has(label) ? 'Available in current examination data.' : 'Ready for examination configuration.'}</p>
-                    <Link className="button button--ghost button--sm" to="/examinations/levels">Configure →</Link>
+                {([
+                  { label: 'Pre-School', short: 'PS', background: 'linear-gradient(135deg,#fff0e6,#ffdcc7)', border: '#ed986c', accent: '#a94f26' },
+                  { label: 'Primary', short: 'P', background: 'linear-gradient(135deg,#e8f8ed,#ccefd7)', border: '#69bd85', accent: '#247344' },
+                  { label: 'Junior Secondary', short: 'JS', background: 'linear-gradient(135deg,#eaf2ff,#d1e2ff)', border: '#79a7e8', accent: '#285b9e' },
+                  { label: 'Senior Secondary', short: 'SS', background: 'linear-gradient(135deg,#f4edff,#e2d5ff)', border: '#a68add', accent: '#67449f' },
+                ]).map(({ label, short, background, border, accent }) => (
+                  <div key={label} style={{ padding: '11px 12px', border: '1px solid ' + border, borderLeft: '4px solid ' + accent, borderRadius: 'var(--radius-md)', background, boxShadow: 'var(--shadow-sm)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '.6rem' }}>
+                      <span aria-hidden="true" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '2rem', height: '2rem', flex: '0 0 2rem', borderRadius: '.65rem', background: 'rgba(255,255,255,.72)', color: accent, fontWeight: 800, fontSize: '.78rem' }}>{short}</span>
+                      <strong style={{ color: accent }}>{label}</strong>
+                    </div>
+                    <p style={{ color: '#465365', fontSize: '.85rem', margin: '.55rem 0 .65rem' }}>{levels.has(label) ? 'Available in current examination data.' : 'Ready for examination configuration.'}</p>
+                    <Link className="button button--ghost button--sm" to="/examinations/levels" style={{ color: accent, borderColor: border }}>Configure →</Link>
                   </div>
                 ))}
               </div>
