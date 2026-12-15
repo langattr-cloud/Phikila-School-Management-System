@@ -63,14 +63,13 @@ function WorkflowActions({ exam, onUpdated }: { exam: Examination; onUpdated: ()
   const [note, setNote] = useState('')
   const [audit, setAudit] = useState<{ id: number; actor_email: string | null; action: string; from_status: string | null; to_status: string | null; details: string | null; created_at: string }[]>([])
   const [showAudit, setShowAudit] = useState(false)
-  async function run(action: 'submit' | 'verify' | 'return' | 'approve' | 'release') {
+  async function run(action: 'submit' | 'verify' | 'return' | 'approve') {
     try {
       const payload = note.trim()
       if (action === 'submit') await examinations.submitResults(exam.id, payload)
       if (action === 'verify') await examinations.verifyResults(exam.id, payload)
       if (action === 'return') await examinations.returnResults(exam.id, payload)
       if (action === 'approve') await examinations.approveResults(exam.id, payload)
-      if (action === 'release') await examinations.releaseResults(exam.id, payload)
       setMessage('Workflow action completed.')
       setNote('')
       onUpdated()
@@ -91,8 +90,8 @@ function WorkflowActions({ exam, onUpdated }: { exam: Examination; onUpdated: ()
     <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', marginTop: 'var(--space-2)' }}>
       {exam.status === 'active' && <button className="button button--secondary button--sm" onClick={() => void run('submit')}>Submit for verification</button>}
       {exam.status === 'submitted_for_verification' && <><button className="button button--secondary button--sm" onClick={() => void run('verify')}>Verify results</button><button className="button button--secondary button--sm" disabled={!note.trim()} onClick={() => void run('return')}>Return for correction</button></>}
-      {exam.status === 'verified' && <><button className="button button--primary button--sm" onClick={() => void run('approve')}>Approve as Examination Officer</button><button className="button button--secondary button--sm" disabled={!note.trim()} onClick={() => void run('return')}>Return for correction</button></>}
-      {exam.status === 'approved' && <button className="button button--primary button--sm" onClick={() => void run('release')}>Official release</button>}
+      {exam.status === 'verified' && <><button className="button button--primary button--sm" onClick={() => void run('approve')}>Approve & officially release</button><button className="button button--secondary button--sm" disabled={!note.trim()} onClick={() => void run('return')}>Return for correction</button></>}
+      {exam.status === 'published' && <Badge tone="success">Approved and officially released by Examination Officer</Badge>}
       <button className="button button--ghost button--sm" onClick={() => void toggleAudit()}>{showAudit ? 'Hide audit trail' : 'View audit trail'}</button>
     </div>
     {showAudit && <div style={{ marginTop: 'var(--space-2)', overflowX: 'auto' }}><table style={{ width: '100%' }}><thead><tr><th>Date</th><th>Actor</th><th>Action</th><th>Transition</th><th>Note</th></tr></thead><tbody>{audit.map(row => <tr key={row.id}><td>{new Date(row.created_at).toLocaleString()}</td><td>{row.actor_email ?? 'User'}</td><td>{row.action.replaceAll('_', ' ')}</td><td>{row.from_status ?? '—'} → {row.to_status ?? '—'}</td><td>{row.details ?? '—'}</td></tr>)}</tbody></table></div>}
