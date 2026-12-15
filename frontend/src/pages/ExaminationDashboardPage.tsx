@@ -163,12 +163,19 @@ export default function ExaminationDashboardPage() {
 }
 
 function Metric({ icon, iconTone, title, value, detail }: { icon: ReactNode; iconTone: 'emerald' | 'gold' | 'blue' | 'purple'; title: string; value: number; detail: string }) {
+  const palette = {
+    emerald: { background: 'linear-gradient(135deg,#e6fbf2,#c9f2df)', border: '#16a675', ink: '#087a5c' },
+    gold: { background: 'linear-gradient(135deg,#fff8df,#ffedb5)', border: '#e6a21a', ink: '#946000' },
+    blue: { background: 'linear-gradient(135deg,#eaf4ff,#cfe5ff)', border: '#3988d8', ink: '#205f9e' },
+    purple: { background: 'linear-gradient(135deg,#f3edff,#e2d5ff)', border: '#8964cf', ink: '#6544a3' },
+  } as const
+  const color = palette[iconTone]
   return (
-    <div className="card" style={{ padding: '.7rem .8rem', minHeight: '5.2rem', display: 'flex', alignItems: 'center', gap: '.8rem', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-sm)' }}>
+    <div className="card" style={{ padding: '.7rem .8rem', minHeight: '5.2rem', display: 'flex', alignItems: 'center', gap: '.8rem', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-sm)', background: color.background, border: '1px solid ' + color.border, borderLeft: '4px solid ' + color.border }}>
       <IconBadge tone={iconTone}>{icon}</IconBadge>
       <div>
         <div style={{ color: 'var(--color-ink-muted)', fontSize: '.78rem', fontWeight: 600, letterSpacing: '.02em' }}>{title}</div>
-        <div style={{ fontSize: '1.65rem', lineHeight: 1.05, fontWeight: 800, marginTop: '.3rem' }}>{value}</div>
+        <div style={{ fontSize: '1.65rem', lineHeight: 1.05, fontWeight: 800, marginTop: '.3rem', color: color.ink }}>{value}</div>
         <div style={{ color: 'var(--color-ink-muted)', fontSize: '.75rem', marginTop: '.25rem' }}>{detail}</div>
       </div>
     </div>
@@ -186,11 +193,18 @@ function IconBadge({ children, tone }: { children: ReactNode; tone: 'emerald' | 
 }
 
 function WorkspaceLink({ icon, iconTone, number, title, description, to }: { icon: ReactNode; iconTone: 'emerald' | 'gold' | 'blue' | 'purple'; number: string; title: string; description: string; to: string }) {
+  const palette = {
+    emerald: { background: '#effbf5', border: '#9cdec2', accent: '#087a5c' },
+    gold: { background: '#fff9e8', border: '#f1d58b', accent: '#a36a00' },
+    blue: { background: '#f0f7ff', border: '#b5d5f5', accent: '#225f9e' },
+    purple: { background: '#f6f2ff', border: '#d2c1f3', accent: '#6a49a5' },
+  } as const
+  const color = palette[iconTone]
   return (
-    <Link className="card" to={to} style={{ padding: '12px', textDecoration: 'none', color: 'inherit', display: 'block' }}>
+    <Link className="card" to={to} style={{ padding: '12px', textDecoration: 'none', color: 'inherit', display: 'block', background: color.background, border: '1px solid ' + color.border, borderTop: '3px solid ' + color.accent }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '.75rem' }}>
         <IconBadge tone={iconTone}>{icon}</IconBadge>
-        <div style={{ color: 'var(--color-ink-muted)', fontSize: '.75rem', fontWeight: 700, letterSpacing: '.05em' }}>{number}</div>
+        <div style={{ color: color.accent, fontSize: '.75rem', fontWeight: 800, letterSpacing: '.05em' }}>{number}</div>
       </div>
       <strong style={{ display: 'block', marginTop: '.5rem' }}>{title}</strong>
       <p style={{ color: 'var(--color-ink-muted)', fontSize: '.85rem', margin: '.4rem 0 0', minHeight: '2.4rem' }}>{description}</p>
