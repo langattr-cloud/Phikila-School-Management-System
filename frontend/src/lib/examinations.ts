@@ -1,4 +1,4 @@
-import { apiFetch } from './api'
+import { apiFetch, apiFetchBlob } from './api'
 
 const BASE = '/api/v1'
 
@@ -37,6 +37,12 @@ export const examinations = {
   assignSubject: (examId: number, payload: ExamSubjectCreate) => send<ExamSubject>(`${BASE}/examinations/${examId}/subjects`, 'POST', payload),
   updateSubject: (examId: number, assignmentId: number, payload: ExamSubjectCreate) => send<ExamSubject>(`${BASE}/examinations/${examId}/subjects/${assignmentId}`, 'PATCH', payload),
   enterScores: (examId: number, entries: ScoreEntry[]) => send<{ created: number; updated: number }>(`${BASE}/examinations/${examId}/entries`, 'POST', { entries }),
+  downloadMarksTemplate: (examId: number, assignmentId: number) => apiFetchBlob(`${BASE}/examinations/${examId}/entries/template?assignment_id=${assignmentId}`),
+  importMarksExcel: async (examId: number, assignmentId: number, file: File, updateExisting: boolean) => {
+    const form = new FormData()
+    form.append('file', file)
+    return apiFetch<{ created: number; updated: number; total: number }>(`${BASE}/examinations/${examId}/entries/import?assignment_id=${assignmentId}&update_existing=${updateExisting}`, { method: 'POST', body: form })
+  },
   listEntries: (examId: number, subjectId?: number, studentId?: number) => { const q = new URLSearchParams(); if (subjectId != null) q.set('subject_id', String(subjectId)); if (studentId != null) q.set('student_id', String(studentId)); const s = q.toString(); return get<ExamEntry[]>(`${BASE}/examinations/${examId}/entries${s ? `?${s}` : ''}`) },
   generateResults: (examId: number, context: AcademicContext = {}) => { const q = contextQuery(context); return get<StudentResult[]>(`${BASE}/examinations/${examId}/results${q ? `?${q}` : ''}`) },
   resultsAnalysis: (examId: number) => get<ResultsAnalysis>(`${BASE}/examinations/${examId}/results/analysis`),
