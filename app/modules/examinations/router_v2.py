@@ -1,7 +1,7 @@
 """Examination management API using canonical academic enrollment context."""
 from __future__ import annotations
 from datetime import date
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from pydantic import BaseModel, Field
 from sqlalchemy import delete as sa_delete
 from sqlalchemy.orm import Session
@@ -256,6 +256,212 @@ def enter_scores(exam_id: int, payload: s.BulkScoreEntry, db: Session = Depends(
         else:
             db.add(m.ExamEntry(school_id=principal.school_id, exam_id=exam_id, student_id=e.student_id, subject_id=e.subject_id, score=e.score, grade=grade, position=e.position, remarks=e.remarks, entered_by=principal.email or principal.user_id)); created += 1
     db.commit(); return {"created": created, "updated": updated}
+
+
+@router.get("/examinations/{exam_id}/entries/template")
+def download_marks_template(
+    exam_id: int,
+    subject_id: int = Query(...),
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require_role("admin", "scheduler", "teacher")),
+):
+    """Download an Excel marks template for one configured class and subject."""
+    from io import BytesIO
+    from openpyxl import Workbook
+    from fastapi.responses import StreamingResponse
+
+    exam = _exam(db, principal.school_id, exam_id)
+    assignment = _assignment(db, principal.school_id, exam_id, subject_id,
+                             db.query(m.ExamSubject.academic_year_id).filter(
+                                 m.ExamSubject.school_id == principal.school_id,
+                                 m.ExamSubject.exam_id == exam_id,
+                                 m.ExamSubject.subject_id == subject_id,
+                             ).scalar(),
+                             db.query(m.ExamSubject.school_class_id).filter(
+                                 m.ExamSubject.school_id == principal.school_id,
+                                 m.ExamSubject.exam_id == exam_id,
+                                 m.ExamSubject.subject_id == subject_id,
+                             ).scalar())
+    if not assignment:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Subject assignment not found.")
+    if exam.status != "active":
+        raise HTTPException(status.HTTP_409_CONFLICT, "Excel marks are available only for active examinations.")
+    if principal.role == "teacher" and assignment.teacher_id != principal.teacher_id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "You are not assigned to this subject.")
+    learners = db.query(Student).join(
+        StudentEnrollment, StudentEnrollment.student_id == Student.id
+    ).filter(
+        Student.school_id == principal.school_id,
+        StudentEnrollment.school_id == principal.school_id,
+        StudentEnrollment.status == "active",
+        StudentEnrollment.academic_year_id == assignment.academic_year_id,
+        StudentEnrollment.level_id == assignment.level_id,
+        StudentEnrollment.school_class_id == assignment.school_class_id,
+    ).order_by(Student.admission_number.asc()).all()
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Marks"
+    sheet.append(["admission_number", "student_name", "score", "remarks"])
+    for learner in learners:
+        sheet.append([learner.admission_number,
+                      " ".join(x for x in [learner.first_name, learner.middle_name, learner.last_name] if x),
+                      None, None])
+    sheet.freeze_panes = "A2"
+    sheet.auto_filter.ref = sheet.dimensions
+    for column, width in {"A": 22, "B": 32, "C": 14, "D": 36}.items():
+        sheet.column_dimensions[column].width = width
+    output = BytesIO()
+    workbook.save(output)
+    output.seek(0)
+    return StreamingResponse(
+        output,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="exam-{exam_id}-subject-{subject_id}-marks.xlsx"'},
+    )
+
+
+@router.post("/examinations/{exam_id}/entries/import", response_model=dict)
+async def import_marks_excel(
+    exam_id: int,
+    subject_id: int = Query(...),
+    update_existing: bool = Query(default=False),
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require_role("admin", "scheduler", "teacher")),
+):
+    """Validate an Excel marks sheet completely before saving any marks."""
+    from io import BytesIO
+    from openpyxl import load_workbook
+
+    exam = _exam(db, principal.school_id, exam_id)
+    if exam.status != "active":
+        raise HTTPException(status.HTTP_409_CONFLICT, "Marks can be imported only while the examination is active.")
+    filename = (file.filename or "").lower()
+    if not filename.endswith(".xlsx"):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Upload an Excel .xlsx file.")
+    content = await file.read()
+    if not content or len(content) > 10 * 1024 * 1024:
+        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "The file must be non-empty and no larger than 10 MB.")
+    assignment = db.query(m.ExamSubject).filter(
+        m.ExamSubject.school_id == principal.school_id,
+        m.ExamSubject.exam_id == exam_id,
+        m.ExamSubject.subject_id == subject_id,
+    ).first()
+    if not assignment:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Subject assignment not found.")
+    if principal.role == "teacher" and assignment.teacher_id != principal.teacher_id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "You are not assigned to this subject.")
+
+    try:
+        workbook = load_workbook(BytesIO(content), read_only=True, data_only=True)
+        sheet = workbook.active
+        iterator = sheet.iter_rows(values_only=True)
+        headers = [str(value or "").strip().lower() for value in next(iterator, ())]
+        required = {"admission_number", "score"}
+        if not required.issubset(set(headers)):
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
+                                "The worksheet must contain admission_number and score columns.")
+        if len(headers) != len(set(headers)):
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "The worksheet contains duplicate column names.")
+        positions = {name: index for index, name in enumerate(headers)}
+        parsed = []
+        seen = set()
+        errors = []
+        for row_number, values in enumerate(iterator, start=2):
+            if not any(value not in (None, "") for value in values):
+                continue
+            admission = str(values[positions["admission_number"]] or "").strip()
+            raw_score = values[positions["score"]] if positions["score"] < len(values) else None
+            remarks = ""
+            if "remarks" in positions and positions["remarks"] < len(values):
+                remarks = str(values[positions["remarks"]] or "").strip()
+            if not admission or raw_score in (None, ""):
+                errors.append(f"Row {row_number}: admission_number and score are required.")
+                continue
+            key = admission.casefold()
+            if key in seen:
+                errors.append(f"Row {row_number}: duplicate admission number {admission}.")
+                continue
+            seen.add(key)
+            try:
+                score = float(raw_score)
+                if score < 0 or score > assignment.total_marks:
+                    raise ValueError()
+            except (TypeError, ValueError):
+                errors.append(f"Row {row_number}: score must be a number from 0 to {assignment.total_marks}.")
+                continue
+            learner = db.query(Student).filter(
+                Student.school_id == principal.school_id,
+                Student.admission_number.ilike(admission),
+            ).first()
+            if not learner:
+                errors.append(f"Row {row_number}: learner {admission} was not found.")
+                continue
+            enrollment = db.query(StudentEnrollment).filter(
+                StudentEnrollment.student_id == learner.id,
+                StudentEnrollment.school_id == principal.school_id,
+                StudentEnrollment.status == "active",
+                StudentEnrollment.academic_year_id == assignment.academic_year_id,
+                StudentEnrollment.level_id == assignment.level_id,
+                StudentEnrollment.school_class_id == assignment.school_class_id,
+            ).first()
+            if not enrollment:
+                errors.append(f"Row {row_number}: learner {admission} is not actively enrolled in this assigned class.")
+                continue
+            existing = db.query(m.ExamEntry).filter(
+                m.ExamEntry.school_id == principal.school_id,
+                m.ExamEntry.exam_id == exam_id,
+                m.ExamEntry.student_id == learner.id,
+                m.ExamEntry.subject_id == subject_id,
+            ).first()
+            if existing and not update_existing:
+                errors.append(f"Row {row_number}: marks already exist for {admission}; enable update existing marks to replace them.")
+                continue
+            if principal.role == "teacher" and not _can_enter(db, principal, exam_id, subject_id, learner.id):
+                errors.append(f"Row {row_number}: you are not authorised to enter marks for {admission}.")
+                continue
+            parsed.append((learner, score, remarks, existing))
+            if len(parsed) > 2000:
+                raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "A single import can contain at most 2,000 marks.")
+        workbook.close()
+        if errors:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, {
+                "message": "Import validation failed. No marks were saved.",
+                "errors": errors[:100],
+                "error_count": len(errors),
+            })
+        if not parsed:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "No marks rows were found in the workbook.")
+
+        created = updated = 0
+        for learner, score, remarks, existing in parsed:
+            _, education_level = resolve_student_education_level(
+                db, learner, getattr(exam.series, "academic_year_id", None)
+            )
+            grade = compute_grade(db, principal.school_id, education_level, score, assignment.total_marks)
+            if existing:
+                existing.score = score
+                existing.grade = grade
+                existing.remarks = remarks or None
+                existing.entered_by = principal.email or principal.user_id
+                updated += 1
+            else:
+                db.add(m.ExamEntry(
+                    school_id=principal.school_id, exam_id=exam_id,
+                    student_id=learner.id, subject_id=subject_id,
+                    score=score, grade=grade, remarks=remarks or None,
+                    entered_by=principal.email or principal.user_id,
+                ))
+                created += 1
+        db.commit()
+        return {"created": created, "updated": updated, "total": created + updated}
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"Could not read the Excel workbook: {exc}") from exc
+
 
 @router.get("/examinations/{exam_id}/entries", response_model=list[s.ExamEntryResponse])
 def list_entries(exam_id: int, subject_id: int | None = Query(default=None), student_id: int | None = Query(default=None), db: Session = Depends(get_db), principal: Principal = Depends(require_role("viewer", "teacher", "admin"))):
