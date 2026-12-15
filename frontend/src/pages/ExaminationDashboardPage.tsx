@@ -111,7 +111,7 @@ export default function ExaminationDashboardPage() {
                 {!exams.length ? <div style={{ color: 'var(--color-ink-muted)' }}>No examinations have been created yet.</div> : (
                   <div style={{ display: 'grid', gap: '8px' }}>
                     {exams.slice(0, 5).map(exam => (
-                      <div key={exam.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-3)', padding: '9px 11px', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', flexWrap: 'wrap' }}>
+                      <div key={exam.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-3)', padding: '10px 12px', border: '1px solid ' + (exam.status === 'published' ? '#8bcda8' : exam.status === 'locked' ? '#9db8dc' : exam.status === 'active' ? '#e8c66f' : '#c5afe8'), borderLeft: '4px solid ' + (exam.status === 'published' ? '#26965a' : exam.status === 'locked' ? '#477fbd' : exam.status === 'active' ? '#d39a19' : '#8964cf'), background: exam.status === 'published' ? 'linear-gradient(110deg,#effaf2,#e2f5e9)' : exam.status === 'locked' ? 'linear-gradient(110deg,#eff5fc,#e2edfa)' : exam.status === 'active' ? 'linear-gradient(110deg,#fff9e8,#fff0c9)' : 'linear-gradient(110deg,#f7f2ff,#ece3ff)', borderRadius: 'var(--radius-md)', flexWrap: 'wrap' }}>
                         <div>
                           <strong>{exam.name}</strong>
                           <div style={{ color: 'var(--color-ink-muted)', fontSize: '.85rem', marginTop: '.2rem' }}>{exam.exam_date || 'No date'} · {exam.total_marks} marks · Pass {exam.passing_marks}</div>
@@ -127,10 +127,10 @@ export default function ExaminationDashboardPage() {
                 <h2 className="section__title" style={{ marginBottom: '.25rem' }}>Connected modules</h2>
                 <p style={{ color: 'var(--color-ink-muted)', fontSize: '.85rem', marginTop: 0 }}>Examination uses these existing records instead of duplicating them.</p>
                 <div style={{ display: 'grid', gap: '8px', marginTop: '8px' }}>
-                  <ExistingModule label="Students" to="/students" />
-                  <ExistingModule label="Classes" to="/setup/academic-setup" />
-                  <ExistingModule label="Teachers" to="/setup/teachers" />
-                  <ExistingModule label="Subjects" to="/setup/subjects" />
+                  <ExistingModule label="Students" to="/students" tone="blue" />
+                  <ExistingModule label="Classes" to="/setup/academic-setup" tone="emerald" />
+                  <ExistingModule label="Teachers" to="/setup/teachers" tone="gold" />
+                  <ExistingModule label="Subjects" to="/setup/subjects" tone="purple" />
                 </div>
               </div>
             </div>
@@ -221,6 +221,13 @@ function WorkspaceLink({ icon, iconTone, number, title, description, to }: { ico
   )
 }
 
-function ExistingModule({ label, to }: { label: string; to: string }) {
-  return <Link className="button button--secondary" to={to} style={{ justifyContent: 'space-between' }}>{label}<span>→</span></Link>
+function ExistingModule({ label, to, tone }: { label: string; to: string; tone: 'blue' | 'emerald' | 'gold' | 'purple' }) {
+  const palette = {
+    blue: { background: '#edf5ff', border: '#a9c9ef', accent: '#285f9e' },
+    emerald: { background: '#edfaf2', border: '#a3d9b9', accent: '#247344' },
+    gold: { background: '#fff8e7', border: '#ecd28c', accent: '#946000' },
+    purple: { background: '#f5f0ff', border: '#d1c0f0', accent: '#67449f' },
+  } as const
+  const color = palette[tone]
+  return <Link className="button button--secondary" to={to} style={{ justifyContent: 'space-between', background: color.background, borderColor: color.border, color: color.accent }}>{label}<span aria-hidden="true">→</span></Link>
 }
