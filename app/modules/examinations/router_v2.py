@@ -1,6 +1,7 @@
 """Examination management API using canonical academic enrollment context."""
 from __future__ import annotations
 from datetime import date
+from math import isfinite
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from pydantic import BaseModel, Field
 from sqlalchemy import delete as sa_delete
@@ -281,7 +282,7 @@ def download_marks_template(
     subject_id = assignment.subject_id
     if exam.status != "active":
         raise HTTPException(status.HTTP_409_CONFLICT, "Excel marks are available only for active examinations.")
-    if principal.role == "teacher" and assignment.teacher_id != principal.teacher_id:
+    if principal.role == "teacher" and (principal.teacher_id is None or assignment.teacher_id != principal.teacher_id):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "You are not assigned to this subject.")
     learners = db.query(Student).join(
         StudentEnrollment, StudentEnrollment.student_id == Student.id
@@ -335,8 +336,10 @@ async def import_marks_excel(
     if not filename.endswith(".xlsx"):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Upload an Excel .xlsx file.")
     content = await file.read()
-    if not content or len(content) > 10 * 1024 * 1024:
-        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "The file must be non-empty and no larger than 10 MB.")
+    if not content:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "The Excel file is empty.")
+    if len(content) > 10 * 1024 * 1024:
+        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "The file must be no larger than 10 MB.")
     assignment = db.query(m.ExamSubject).filter(
         m.ExamSubject.school_id == principal.school_id,
         m.ExamSubject.exam_id == exam_id,
@@ -389,7 +392,7 @@ async def import_marks_excel(
             seen.add(key)
             try:
                 score = float(raw_score)
-                if score < 0 or score > assignment.total_marks:
+                if not isfinite(score) or score < 0 or score > assignment.total_marks:
                     raise ValueError()
             except (TypeError, ValueError):
                 errors.append(f"Row {row_number}: score must be a number from 0 to {assignment.total_marks}.")
