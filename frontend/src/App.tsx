@@ -30,6 +30,7 @@ const ExaminationSetupPage = lazy(() => import('./pages/ExaminationSetupPage').t
 const MarkAccessPage = lazy(() => import('./pages/MarkAccessPage').then(m => ({ default: m.default })))
 const ReportCardPage = lazy(() => import('./pages/ReportCardPage').then(m => ({ default: m.default })))
 const ClassResultsPage = lazy(() => import('./pages/ClassResultsPage').then(m => ({ default: m.default })))
+const SubjectsPage = lazy(() => import('./pages/SubjectsPage').then(m => ({ default: m.default })))
 const FinancePage = lazy(() => import('./pages/Finance').then(m => ({ default: m.default })))
 const LibraryPage = lazy(() => import('./pages/LibraryPage').then(m => ({ default: m.default })))
 const FinancePaymentInboxPage = lazy(() => import('./pages/FinancePaymentInbox').then(m => ({ default: m.default })))
@@ -96,6 +97,7 @@ function routeFor(pathname: string): ReactNode {
     case '/setup/academic-setup': return <AcademicSetupWizardPage />
     case '/setup/school-structure': return <SchoolStructurePage />
     case '/setup/teachers': return <TeacherClassManagementPage />
+    case '/setup/subjects': return <SubjectsPage />
     case '/students': return <StudentsOverviewPage />
     case '/timetable': case '/timetable-manager': return <TimetableModule />
     case '/students/list': return <StudentsPage />
