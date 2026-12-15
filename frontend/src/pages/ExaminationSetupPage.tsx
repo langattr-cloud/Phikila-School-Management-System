@@ -57,7 +57,7 @@ export default function ExaminationSetupPage() {
 
   const selectedSeries = useMemo(() => series.find(item => item.id === selectedSeriesId) ?? null, [series, selectedSeriesId])
   const visibleExams = useMemo(() => selectedSeriesId == null ? exams : exams.filter(item => item.series_id === selectedSeriesId), [exams, selectedSeriesId])
-  const availableTerms = useMemo(() => seriesForm.academic_year_id ? terms.filter(term => term.academic_year_id === seriesForm.academic_year_id) : [], [terms, seriesForm.academic_year_id])
+  const availableTerms = useMemo(() => seriesForm.academic_year_id ? terms.filter(term => term.academic_year_id === seriesForm.academic_year_id && /^(?:term\\s*)?[123]$/i.test(term.name.trim())) : [], [terms, seriesForm.academic_year_id])
 
   function startSeries() {
     setSeriesForm(emptySeries(years.find(item => item.is_current)?.id ?? years[0]?.id ?? 0, levels[0]?.id ?? 0))
@@ -226,7 +226,7 @@ function SeriesForm({ form, years, terms, levels, busy, onChange, onSave, onCanc
       <label className="field"><span className="field__label">Series name</span><input className="input" autoFocus placeholder="e.g. Term 2 Assessment" value={form.name} onChange={e => onChange({ ...form, name: e.target.value })} /></label>
       <label className="field"><span className="field__label">Education level</span><select className="input" value={form.level_id} onChange={e => onChange({ ...form, level_id: Number(e.target.value) })}><option value={0}>Select education level</option>{levels.map(item => <option key={item.id} value={item.id}>{canonicalLevelName(item.name)}</option>)}</select></label>
       <label className="field"><span className="field__label">Academic year</span><select className="input" value={form.academic_year_id} onChange={e => onChange({ ...form, academic_year_id: Number(e.target.value), term_id: 0 })}><option value={0}>Select academic year</option>{years.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-      <label className="field"><span className="field__label">Term</span><select className="input" value={form.term_id} onChange={e => onChange({ ...form, term_id: Number(e.target.value) })} disabled={!form.academic_year_id}><option value={0}>Select term</option>{terms.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+      <label className="field"><span className="field__label">Term</span><select className="input" value={form.term_id} onChange={e => onChange({ ...form, term_id: Number(e.target.value) })} disabled={!form.academic_year_id}><option value={0}>Select term</option>{terms.map(item => <option key={item.id} value={item.id}>Term {item.name.trim().match(/[123]/)?.[0]}</option>)}</select></label>
     </div>
     <div style={{ display: 'flex', gap: 'var(--space-2)', marginTop: 'var(--space-3)' }}><button className="button button--primary button--sm" disabled={busy} onClick={onSave}>Register Series</button><button className="button button--secondary button--sm" disabled={busy} onClick={onCancel}>Cancel</button></div>
   </div>
