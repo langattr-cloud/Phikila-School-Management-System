@@ -10,6 +10,7 @@ from app.modules.authentication.router import router as auth_router
 from app.modules.authentication.supabase import get_supabase_claims
 from app.modules.email.router import router as email_router
 from app.modules.examinations.router_v2 import router as exams_router
+from app.modules.examinations import models_v2 as examination_models
 from app.modules.finance.router import router as finance_router
 from app.modules.finance.capitation_router import router as capitation_router
 from app.modules.finance import capitation_models as capitation_models  # register ORM tables for migrations
@@ -77,7 +78,7 @@ def create_app() -> FastAPI:
         # Create only the new additive supplier-payment tables; existing tables are untouched.
         from app.core.database import engine
         from app.core.database import Base
-        Base.metadata.create_all(bind=engine, tables=[Supplier.__table__, SupplierInvoice.__table__, SupplierPayment.__table__, TimetableSubjectProfile.__table__, TimetableTeacherProfile.__table__, TimetableRibbonWorkspace.__table__, TimetableWorkspaceRevision.__table__])
+        Base.metadata.create_all(bind=engine, tables=[Supplier.__table__, SupplierInvoice.__table__, SupplierPayment.__table__, TimetableSubjectProfile.__table__, TimetableTeacherProfile.__table__, TimetableRibbonWorkspace.__table__, TimetableWorkspaceRevision.__table__, examination_models.ExaminationWorkflowAudit.__table__])
     @app.get("/health", tags=["Health"])
     def health_check():
         return {"status": "ok", "environment": settings.environment}
