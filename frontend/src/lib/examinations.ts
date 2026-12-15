@@ -2,9 +2,9 @@ import { apiFetch } from './api'
 
 const BASE = '/api/v1'
 
-export interface ExamSeries { id: number; school_id: number; name: string; academic_year_id: number | null; term_id: number | null; status: string; created_at: string | null }
-export interface SeriesCreate { name: string; academic_year_id?: number | null; term_id?: number | null }
-export interface SeriesUpdate { name?: string; academic_year_id?: number | null; term_id?: number | null }
+export interface ExamSeries { id: number; school_id: number; name: string; level_id: number | null; academic_year_id: number | null; term_id: number | null; status: string; created_at: string | null }
+export interface SeriesCreate { name: string; level_id: number; academic_year_id?: number | null; term_id?: number | null }
+export interface SeriesUpdate { name?: string; level_id?: number; academic_year_id?: number | null; term_id?: number | null }
 export interface Examination { id: number; school_id: number; series_id: number; name: string; description: string | null; exam_date: string | null; total_marks: number; passing_marks: number; status: string; created_at: string | null }
 export interface ExaminationCreate { series_id: number; name: string; description?: string | null; exam_date?: string | null; total_marks?: number; passing_marks?: number }
 export interface ExaminationUpdate { name?: string; description?: string | null; exam_date?: string | null; total_marks?: number; passing_marks?: number }
