@@ -256,7 +256,7 @@ def verify_results(exam_id: int, payload: WorkflowNote, db: Session = Depends(ge
 
 @router.post("/examinations/{exam_id}/return", response_model=s.ExaminationResponse)
 def return_results_for_correction(exam_id: int, payload: WorkflowNote, db: Session = Depends(get_db), principal: Principal = Depends(require_role("viewer"))):
-    _workflow_role(principal, "examination_officer", "admin")
+    _workflow_role(principal, "examination_officer")
     if not payload.note: raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "A reason is required.")
     exam = _exam(db, principal.school_id, exam_id)
     if exam.status not in ("submitted_for_verification", "verified"):
