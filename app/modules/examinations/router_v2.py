@@ -348,7 +348,7 @@ async def import_marks_excel(
     if not assignment:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Subject assignment not found.")
     subject_id = assignment.subject_id
-    if principal.role == "teacher" and assignment.teacher_id != principal.teacher_id:
+    if principal.role == "teacher" and (principal.teacher_id is None or assignment.teacher_id != principal.teacher_id):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "You are not assigned to this subject.")
 
     try:
