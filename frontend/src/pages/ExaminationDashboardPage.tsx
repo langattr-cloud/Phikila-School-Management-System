@@ -70,7 +70,7 @@ export default function ExaminationDashboardPage() {
       {loading ? <LoadingBlock label="Loading examination dashboard" rows={4} /> : (
         <>
           <section className="section">
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 'var(--space-3)', alignItems: 'stretch' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: '10px', alignItems: 'stretch' }}>
               <Metric icon={<ClipboardCheckIcon />} iconTone="emerald" title="Examinations" value={metrics.total} detail={`${metrics.draft} draft`} />
               <Metric icon={<SparkIcon />} iconTone="gold" title="Active" value={metrics.active} detail="Open for marks" />
               <Metric icon={<CheckIcon />} iconTone="blue" title="Published" value={metrics.published} detail="Results released" />
@@ -79,7 +79,7 @@ export default function ExaminationDashboardPage() {
           </section>
 
           <section className="section">
-            <div className="card" style={{ padding: 'var(--space-4)' }}>
+            <div className="card" style={{ padding: '12px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
                 <div>
                   <h2 className="section__title" style={{ marginBottom: '.25rem' }}>Examination workspace</h2>
@@ -91,7 +91,7 @@ export default function ExaminationDashboardPage() {
                 </Link>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(15rem,1fr))', gap: 'var(--space-3)', marginTop: 'var(--space-4)' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(10.5rem,1fr))', gap: '10px', marginTop: '12px' }}>
                 <WorkspaceLink icon={<ClipboardCheckIcon />} iconTone="emerald" number="01" title="Examination Setup" description="Create examinations, dates, marks and pass requirements." to="/examinations/setup" />
                 <WorkspaceLink icon={<LayersIcon />} iconTone="blue" number="02" title="Levels" description="Configure Pre-School, Primary and Secondary examination levels." to="/examinations/levels" />
                 <WorkspaceLink icon={<UserIcon />} iconTone="gold" number="03" title="Teacher Assignments" description="Assign teachers and control marks-entry access." to="/examinations/marks-access" />
@@ -102,16 +102,16 @@ export default function ExaminationDashboardPage() {
           </section>
 
           <section className="section">
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.7fr) minmax(16rem,1fr)', gap: 'var(--space-3)', alignItems: 'start' }}>
-              <div className="card" style={{ padding: 'var(--space-4)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-3)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.7fr) minmax(15rem,1fr)', gap: '10px', alignItems: 'start' }}>
+              <div className="card" style={{ padding: '12px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: 'var(--space-3)' }}>
                   <h2 className="section__title" style={{ margin: 0 }}>Recent examinations</h2>
                   <Link className="button button--ghost button--sm" to="/examinations/setup">View all</Link>
                 </div>
                 {!exams.length ? <div style={{ color: 'var(--color-ink-muted)' }}>No examinations have been created yet.</div> : (
-                  <div style={{ display: 'grid', gap: 'var(--space-2)' }}>
+                  <div style={{ display: 'grid', gap: '8px' }}>
                     {exams.slice(0, 5).map(exam => (
-                      <div key={exam.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-3)', padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', flexWrap: 'wrap' }}>
+                      <div key={exam.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-3)', padding: '9px 11px', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', flexWrap: 'wrap' }}>
                         <div>
                           <strong>{exam.name}</strong>
                           <div style={{ color: 'var(--color-ink-muted)', fontSize: '.85rem', marginTop: '.2rem' }}>{exam.exam_date || 'No date'} · {exam.total_marks} marks · Pass {exam.passing_marks}</div>
@@ -123,10 +123,10 @@ export default function ExaminationDashboardPage() {
                 )}
               </div>
 
-              <div className="card" style={{ padding: 'var(--space-4)' }}>
+              <div className="card" style={{ padding: '12px' }}>
                 <h2 className="section__title" style={{ marginBottom: '.25rem' }}>Connected modules</h2>
                 <p style={{ color: 'var(--color-ink-muted)', fontSize: '.85rem', marginTop: 0 }}>Examination uses these existing records instead of duplicating them.</p>
-                <div style={{ display: 'grid', gap: 'var(--space-2)', marginTop: 'var(--space-3)' }}>
+                <div style={{ display: 'grid', gap: '8px', marginTop: '8px' }}>
                   <ExistingModule label="Students" to="/students" />
                   <ExistingModule label="Classes" to="/setup/academic-setup" />
                   <ExistingModule label="Teachers" to="/setup/teachers" />
@@ -137,17 +137,17 @@ export default function ExaminationDashboardPage() {
           </section>
 
           <section className="section">
-            <div className="card" style={{ padding: 'var(--space-4)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+            <div className="card" style={{ padding: '12px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <div>
                   <h2 className="section__title" style={{ marginBottom: '.25rem' }}>Examination levels</h2>
                   <p style={{ color: 'var(--color-ink-muted)', margin: 0 }}>Open level configuration for the school's four education stages.</p>
                 </div>
                 <Link className="button button--secondary button--sm" to="/examinations/levels">Manage levels</Link>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(12rem,1fr))', gap: 'var(--space-3)', marginTop: 'var(--space-3)' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(12rem,1fr))', gap: 'var(--space-3)', marginTop: '8px' }}>
                 {['Pre-School', 'Primary', 'Junior Secondary', 'Senior Secondary'].map(label => (
-                  <div key={label} style={{ padding: 'var(--space-3)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}>
+                  <div key={label} style={{ padding: '9px 11px', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}>
                     <strong>{label}</strong>
                     <p style={{ color: 'var(--color-ink-muted)', fontSize: '.85rem', margin: '.35rem 0 .7rem' }}>{levels.has(label) ? 'Available in current examination data.' : 'Ready for examination configuration.'}</p>
                     <Link className="button button--ghost button--sm" to="/examinations/levels">Configure →</Link>
@@ -164,11 +164,11 @@ export default function ExaminationDashboardPage() {
 
 function Metric({ icon, iconTone, title, value, detail }: { icon: ReactNode; iconTone: 'emerald' | 'gold' | 'blue' | 'purple'; title: string; value: number; detail: string }) {
   return (
-    <div className="card" style={{ padding: '1rem 1.1rem', minHeight: '6.8rem', display: 'flex', alignItems: 'center', gap: '.8rem', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-sm)' }}>
+    <div className="card" style={{ padding: '.7rem .8rem', minHeight: '5.2rem', display: 'flex', alignItems: 'center', gap: '.8rem', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-sm)' }}>
       <IconBadge tone={iconTone}>{icon}</IconBadge>
       <div>
         <div style={{ color: 'var(--color-ink-muted)', fontSize: '.78rem', fontWeight: 600, letterSpacing: '.02em' }}>{title}</div>
-        <div style={{ fontSize: '2rem', lineHeight: 1.05, fontWeight: 800, marginTop: '.3rem' }}>{value}</div>
+        <div style={{ fontSize: '1.65rem', lineHeight: 1.05, fontWeight: 800, marginTop: '.3rem' }}>{value}</div>
         <div style={{ color: 'var(--color-ink-muted)', fontSize: '.75rem', marginTop: '.25rem' }}>{detail}</div>
       </div>
     </div>
@@ -182,19 +182,19 @@ function IconBadge({ children, tone }: { children: ReactNode; tone: 'emerald' | 
     blue: { background: '#e6f0fb', color: '#225f9e' },
     purple: { background: '#eee8fb', color: '#6a49a5' },
   } as const
-  return <span aria-hidden="true" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 2.65rem', width: '2.65rem', height: '2.65rem', borderRadius: '.8rem', background: tones[tone].background, color: tones[tone].color }}>{children}</span>
+  return <span aria-hidden="true" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: '0 0 2.2rem', width: '2.2rem', height: '2.2rem', borderRadius: '.8rem', background: tones[tone].background, color: tones[tone].color }}>{children}</span>
 }
 
 function WorkspaceLink({ icon, iconTone, number, title, description, to }: { icon: ReactNode; iconTone: 'emerald' | 'gold' | 'blue' | 'purple'; number: string; title: string; description: string; to: string }) {
   return (
-    <Link className="card" to={to} style={{ padding: 'var(--space-4)', textDecoration: 'none', color: 'inherit', display: 'block' }}>
+    <Link className="card" to={to} style={{ padding: '12px', textDecoration: 'none', color: 'inherit', display: 'block' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '.75rem' }}>
         <IconBadge tone={iconTone}>{icon}</IconBadge>
         <div style={{ color: 'var(--color-ink-muted)', fontSize: '.75rem', fontWeight: 700, letterSpacing: '.05em' }}>{number}</div>
       </div>
-      <strong style={{ display: 'block', marginTop: '.65rem' }}>{title}</strong>
+      <strong style={{ display: 'block', marginTop: '.5rem' }}>{title}</strong>
       <p style={{ color: 'var(--color-ink-muted)', fontSize: '.85rem', margin: '.4rem 0 0', minHeight: '2.4rem' }}>{description}</p>
-      <span className="button button--secondary button--sm" style={{ marginTop: 'var(--space-3)' }}>Open →</span>
+      <span className="button button--secondary button--sm" style={{ marginTop: '8px' }}>Open →</span>
     </Link>
   )
 }
