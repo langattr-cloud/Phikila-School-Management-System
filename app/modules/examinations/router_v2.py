@@ -114,8 +114,8 @@ def _can_enter(db, p, exam_id, subject, student):
     return bool(row and row.teacher_id == p.teacher_id)
 
 def _assert_mutable(exam):
-    if exam.status in ("published", "locked"):
-        raise HTTPException(status.HTTP_409_CONFLICT, "Published or locked examinations cannot be changed.")
+    if exam.status not in ("draft", "active"):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Submitted, verified, approved, published or locked results cannot be changed. Return results for correction first.")
 
 def _validate_assignment(db, school_id, exam, payload):
     if payload.academic_year_id != exam.series.academic_year_id:
@@ -203,10 +203,93 @@ def delete_examination(exam_id: int, db: Session = Depends(get_db), principal: P
 @router.post("/examinations/{exam_id}/status", response_model=s.ExaminationResponse)
 def change_examination_status(exam_id: int, payload: s.StatusChange, db: Session = Depends(get_db), principal: Principal = Depends(require_role("admin", "scheduler"))):
     x = _exam(db, principal.school_id, exam_id)
-    allowed = {"draft": {"active"}, "active": {"draft", "published"}, "published": {"locked"}, "locked": set()}
+    allowed = {"draft": {"active"}, "active": {"draft"}, "published": {"locked"}, "locked": set()}
     if payload.status != x.status and payload.status not in allowed.get(x.status, set()):
         raise HTTPException(status.HTTP_409_CONFLICT, f"Cannot change examination status from {x.status} to {payload.status}.")
-    x.status = payload.status; db.commit(); db.refresh(x); return x
+    previous = x.status
+    x.status = payload.status
+    db.add(m.ExaminationWorkflowAudit(school_id=principal.school_id, exam_id=exam_id, actor_user_id=principal.user_id, actor_email=principal.email, action="status_change", from_status=previous, to_status=x.status))
+    db.commit(); db.refresh(x); return x
+
+
+class WorkflowNote(BaseModel):
+    note: str | None = Field(default=None, max_length=2000)
+
+def _workflow_role(principal, *roles):
+    if principal.role not in roles:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Your role is not authorised for this action.")
+
+def _workflow_audit(db, principal, exam, action, previous, next_status, note=None):
+    db.add(m.ExaminationWorkflowAudit(school_id=principal.school_id, exam_id=exam.id, actor_user_id=principal.user_id, actor_email=principal.email, action=action, from_status=previous, to_status=next_status, details=note))
+
+@router.post("/examinations/{exam_id}/submit", response_model=s.ExaminationResponse)
+def submit_results(exam_id: int, payload: WorkflowNote, db: Session = Depends(get_db), principal: Principal = Depends(require_role("viewer"))):
+    _workflow_role(principal, "teacher", "scheduler", "admin", "examination_officer")
+    exam = _exam(db, principal.school_id, exam_id)
+    if exam.status != "active":
+        raise HTTPException(status.HTTP_409_CONFLICT, "Only active examinations can be submitted.")
+    if principal.role == "teacher":
+        if principal.teacher_id is None or not db.query(m.ExamSubject.id).filter(m.ExamSubject.school_id == principal.school_id, m.ExamSubject.exam_id == exam_id, m.ExamSubject.teacher_id == principal.teacher_id).first():
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "You have no subject allocation for this examination.")
+    assignments = db.query(m.ExamSubject).filter(m.ExamSubject.school_id == principal.school_id, m.ExamSubject.exam_id == exam_id).all()
+    if not assignments:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Assign subjects before submitting results.")
+    for item in assignments:
+        expected = db.query(StudentEnrollment.student_id).filter(StudentEnrollment.school_id == principal.school_id, StudentEnrollment.academic_year_id == item.academic_year_id, StudentEnrollment.level_id == item.level_id, StudentEnrollment.school_class_id == item.school_class_id, StudentEnrollment.status == "active").count()
+        actual = db.query(m.ExamEntry.id).filter(m.ExamEntry.school_id == principal.school_id, m.ExamEntry.exam_id == exam_id, m.ExamEntry.subject_id == item.subject_id).count()
+        if actual < expected:
+            raise HTTPException(status.HTTP_409_CONFLICT, f"Marks incomplete for subject {item.subject_id}: {actual}/{expected}.")
+    old = exam.status
+    exam.status = "submitted_for_verification"
+    _workflow_audit(db, principal, exam, "submitted", old, exam.status, payload.note)
+    db.commit(); db.refresh(exam); return exam
+
+@router.post("/examinations/{exam_id}/verify", response_model=s.ExaminationResponse)
+def verify_results(exam_id: int, payload: WorkflowNote, db: Session = Depends(get_db), principal: Principal = Depends(require_role("viewer"))):
+    _workflow_role(principal, "examination_officer", "admin")
+    exam = _exam(db, principal.school_id, exam_id)
+    if exam.status != "submitted_for_verification":
+        raise HTTPException(status.HTTP_409_CONFLICT, "Results must be submitted before verification.")
+    old = exam.status; exam.status = "verified"
+    _workflow_audit(db, principal, exam, "verified_by_examination_officer", old, exam.status, payload.note)
+    db.commit(); db.refresh(exam); return exam
+
+@router.post("/examinations/{exam_id}/return", response_model=s.ExaminationResponse)
+def return_results_for_correction(exam_id: int, payload: WorkflowNote, db: Session = Depends(get_db), principal: Principal = Depends(require_role("viewer"))):
+    _workflow_role(principal, "examination_officer", "admin")
+    if not payload.note: raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "A reason is required.")
+    exam = _exam(db, principal.school_id, exam_id)
+    if exam.status not in ("submitted_for_verification", "verified"):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Results cannot be returned at this stage.")
+    old = exam.status; exam.status = "active"
+    _workflow_audit(db, principal, exam, "returned_for_correction", old, exam.status, payload.note)
+    db.commit(); db.refresh(exam); return exam
+
+@router.post("/examinations/{exam_id}/approve", response_model=s.ExaminationResponse)
+def approve_results(exam_id: int, payload: WorkflowNote, db: Session = Depends(get_db), principal: Principal = Depends(require_role("viewer"))):
+    _workflow_role(principal, "examination_officer", "admin")
+    exam = _exam(db, principal.school_id, exam_id)
+    if exam.status != "verified":
+        raise HTTPException(status.HTTP_409_CONFLICT, "The Examination Officer must verify results before approval.")
+    old = exam.status; exam.status = "approved"
+    _workflow_audit(db, principal, exam, "approved_by_examination_officer", old, exam.status, payload.note)
+    db.commit(); db.refresh(exam); return exam
+
+@router.post("/examinations/{exam_id}/release", response_model=s.ExaminationResponse)
+def release_results(exam_id: int, payload: WorkflowNote, db: Session = Depends(get_db), principal: Principal = Depends(require_role("viewer"))):
+    _workflow_role(principal, "admin", "headteacher")
+    exam = _exam(db, principal.school_id, exam_id)
+    if exam.status != "approved":
+        raise HTTPException(status.HTTP_409_CONFLICT, "Examination Officer approval is required before release.")
+    old = exam.status; exam.status = "published"
+    _workflow_audit(db, principal, exam, "officially_released", old, exam.status, payload.note)
+    db.commit(); db.refresh(exam); return exam
+
+@router.get("/examinations/{exam_id}/audit", response_model=list[dict])
+def examination_audit(exam_id: int, db: Session = Depends(get_db), principal: Principal = Depends(require_role("viewer"))):
+    _exam(db, principal.school_id, exam_id)
+    rows = db.query(m.ExaminationWorkflowAudit).filter(m.ExaminationWorkflowAudit.school_id == principal.school_id, m.ExaminationWorkflowAudit.exam_id == exam_id).order_by(m.ExaminationWorkflowAudit.created_at.desc()).all()
+    return [{"id": r.id, "actor_user_id": r.actor_user_id, "actor_email": r.actor_email, "action": r.action, "from_status": r.from_status, "to_status": r.to_status, "details": r.details, "created_at": r.created_at} for r in rows]
 
 @router.get("/examinations/{exam_id}/subjects", response_model=list[s.ExamSubjectResponse])
 def list_exam_subjects(exam_id: int, db: Session = Depends(get_db), principal: Principal = Depends(require_role("viewer", "teacher", "admin"))):
