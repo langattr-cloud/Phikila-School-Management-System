@@ -6,12 +6,14 @@ from .grading import EDUCATION_LEVELS
 
 class SeriesCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
+    level_id: int = Field(ge=1)
     academic_year_id: int | None = None
     term_id: int | None = None
 
 class SeriesUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str | None = Field(default=None, min_length=1, max_length=100)
+    level_id: int | None = Field(default=None, ge=1)
     academic_year_id: int | None = None
     term_id: int | None = None
 
@@ -19,6 +21,7 @@ class SeriesResponse(BaseModel):
     id: int
     school_id: int
     name: str
+    level_id: int | None = None
     academic_year_id: int | None = None
     term_id: int | None = None
     status: str
