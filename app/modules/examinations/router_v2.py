@@ -267,7 +267,7 @@ def return_results_for_correction(exam_id: int, payload: WorkflowNote, db: Sessi
 
 @router.post("/examinations/{exam_id}/approve", response_model=s.ExaminationResponse)
 def approve_results(exam_id: int, payload: WorkflowNote, db: Session = Depends(get_db), principal: Principal = Depends(require_role("viewer"))):
-    _workflow_role(principal, "examination_officer", "admin")
+    _workflow_role(principal, "examination_officer")
     exam = _exam(db, principal.school_id, exam_id)
     if exam.status != "verified":
         raise HTTPException(status.HTTP_409_CONFLICT, "Only verified results can be finally approved and released by the Examination Officer.")
