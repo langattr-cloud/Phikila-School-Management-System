@@ -307,7 +307,9 @@ def update_exam_subject_assignment(exam_id: int, assignment_id: int, payload: Ex
     db.commit(); db.refresh(x); return _subject_response(db, x)
 
 @router.post("/examinations/{exam_id}/entries", response_model=dict, status_code=201)
-def enter_scores(exam_id: int, payload: s.BulkScoreEntry, db: Session = Depends(get_db), principal: Principal = Depends(require_role("admin", "scheduler", "teacher"))):
+def enter_scores(exam_id: int, payload: s.BulkScoreEntry, db: Session = Depends(get_db), principal: Principal = Depends(require_role("teacher"))):
+    if principal.role not in ("teacher", "scheduler", "admin"):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only assigned teachers and examination administrators may enter marks.")
     exam = _exam(db, principal.school_id, exam_id); _assert_mutable(exam)
     assignments = {r.subject_id: r for r in db.query(m.ExamSubject).filter(m.ExamSubject.exam_id == exam_id, m.ExamSubject.school_id == principal.school_id).all()}
     if not assignments: raise HTTPException(status.HTTP_409_CONFLICT, "Configure at least one subject before entering marks.")
