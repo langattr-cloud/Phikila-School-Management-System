@@ -27,7 +27,7 @@ export default function MarkAccessPage() {
     if(!selectedExam||!selectedAssignment)return
     setBusy(true);setError(null)
     try{
-      const result=await examinations.downloadMarksTemplate(selectedExam.id,selectedAssignment.subject_id)
+      const result=await examinations.downloadMarksTemplate(selectedExam.id,selectedAssignment.id)
       const url=URL.createObjectURL(result.blob);const link=document.createElement('a');link.href=url;link.download=result.filename??'examination-marks.xlsx';link.click();URL.revokeObjectURL(url)
     }catch(err){setError(friendlyApiError(err,'download the marks template'))}finally{setBusy(false)}
   }
@@ -35,7 +35,7 @@ export default function MarkAccessPage() {
     if(!selectedExam||!selectedAssignment||!importFile)return
     setBusy(true);setError(null);setMessage(null);setImportErrorDetails([])
     try{
-      const result=await examinations.importMarksExcel(selectedExam.id,selectedAssignment.subject_id,importFile,updateExisting)
+      const result=await examinations.importMarksExcel(selectedExam.id,selectedAssignment.id,importFile,updateExisting)
       setMessage('Imported '+result.total+' marks: '+result.created+' new, '+result.updated+' updated.')
       setImportFile(null);setUpdateExisting(false)
       const rows=await examinations.listEntries(selectedExam.id,selectedAssignment.subject_id)
