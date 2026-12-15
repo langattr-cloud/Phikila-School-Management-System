@@ -36,7 +36,6 @@ export const examinations = {
   verifyResults: (id: number, note?: string) => send<Examination>(`${BASE}/examinations/${id}/verify`, "POST", { note }),
   returnResults: (id: number, note: string) => send<Examination>(`${BASE}/examinations/${id}/return`, "POST", { note }),
   approveResults: (id: number, note?: string) => send<Examination>(`${BASE}/examinations/${id}/approve`, "POST", { note }),
-  releaseResults: (id: number, note?: string) => send<Examination>(`${BASE}/examinations/${id}/release`, "POST", { note }),
   auditTrail: (id: number) => get<{ id: number; actor_user_id: string; actor_email: string | null; action: string; from_status: string | null; to_status: string | null; details: string | null; created_at: string }[]>(`${BASE}/examinations/${id}/audit`),
   setStatus: (id: number, status: 'draft' | 'active' | 'published' | 'locked') => send<Examination>(`${BASE}/examinations/${id}/status`, 'POST', { status }),
   listSubjects: (examId: number) => get<ExamSubject[]>(`${BASE}/examinations/${examId}/subjects`),
