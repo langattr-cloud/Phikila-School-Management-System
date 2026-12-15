@@ -236,7 +236,7 @@ def submit_results(exam_id: int, payload: WorkflowNote, db: Session = Depends(ge
         raise HTTPException(status.HTTP_409_CONFLICT, "Assign subjects before submitting results.")
     for item in assignments:
         expected = db.query(StudentEnrollment.student_id).filter(StudentEnrollment.school_id == principal.school_id, StudentEnrollment.academic_year_id == item.academic_year_id, StudentEnrollment.level_id == item.level_id, StudentEnrollment.school_class_id == item.school_class_id, StudentEnrollment.status == "active").count()
-        actual = db.query(m.ExamEntry.id).filter(m.ExamEntry.school_id == principal.school_id, m.ExamEntry.exam_id == exam_id, m.ExamEntry.subject_id == item.subject_id).count()
+        actual = db.query(m.ExamEntry.id).join(StudentEnrollment, StudentEnrollment.student_id == m.ExamEntry.student_id).filter(m.ExamEntry.school_id == principal.school_id, m.ExamEntry.exam_id == exam_id, m.ExamEntry.subject_id == item.subject_id, StudentEnrollment.school_id == principal.school_id, StudentEnrollment.academic_year_id == item.academic_year_id, StudentEnrollment.level_id == item.level_id, StudentEnrollment.school_class_id == item.school_class_id, StudentEnrollment.status == "active").count()
         if actual < expected:
             raise HTTPException(status.HTTP_409_CONFLICT, f"Marks incomplete for subject {item.subject_id}: {actual}/{expected}.")
     old = exam.status
@@ -246,7 +246,7 @@ def submit_results(exam_id: int, payload: WorkflowNote, db: Session = Depends(ge
 
 @router.post("/examinations/{exam_id}/verify", response_model=s.ExaminationResponse)
 def verify_results(exam_id: int, payload: WorkflowNote, db: Session = Depends(get_db), principal: Principal = Depends(require_role("viewer"))):
-    _workflow_role(principal, "examination_officer", "admin")
+    _workflow_role(principal, "examination_officer")
     exam = _exam(db, principal.school_id, exam_id)
     if exam.status != "submitted_for_verification":
         raise HTTPException(status.HTTP_409_CONFLICT, "Results must be submitted before verification.")
