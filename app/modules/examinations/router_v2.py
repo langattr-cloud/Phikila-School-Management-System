@@ -261,7 +261,7 @@ def enter_scores(exam_id: int, payload: s.BulkScoreEntry, db: Session = Depends(
 @router.get("/examinations/{exam_id}/entries/template")
 def download_marks_template(
     exam_id: int,
-    subject_id: int = Query(...),
+    assignment_id: int = Query(...),
     db: Session = Depends(get_db),
     principal: Principal = Depends(require_role("admin", "scheduler", "teacher")),
 ):
@@ -274,10 +274,11 @@ def download_marks_template(
     assignment = db.query(m.ExamSubject).filter(
         m.ExamSubject.school_id == principal.school_id,
         m.ExamSubject.exam_id == exam_id,
-        m.ExamSubject.subject_id == subject_id,
+        m.ExamSubject.id == assignment_id,
     ).first()
     if not assignment:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Subject assignment not found.")
+    subject_id = assignment.subject_id
     if exam.status != "active":
         raise HTTPException(status.HTTP_409_CONFLICT, "Excel marks are available only for active examinations.")
     if principal.role == "teacher" and assignment.teacher_id != principal.teacher_id:
@@ -310,14 +311,14 @@ def download_marks_template(
     return StreamingResponse(
         output,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f'attachment; filename="exam-{exam_id}-subject-{subject_id}-marks.xlsx"'},
+        headers={"Content-Disposition": f'attachment; filename="exam-{exam_id}-assignment-{assignment_id}-marks.xlsx"'},
     )
 
 
 @router.post("/examinations/{exam_id}/entries/import", response_model=dict)
 async def import_marks_excel(
     exam_id: int,
-    subject_id: int = Query(...),
+    assignment_id: int = Query(...),
     update_existing: bool = Query(default=False),
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
@@ -339,10 +340,11 @@ async def import_marks_excel(
     assignment = db.query(m.ExamSubject).filter(
         m.ExamSubject.school_id == principal.school_id,
         m.ExamSubject.exam_id == exam_id,
-        m.ExamSubject.subject_id == subject_id,
+        m.ExamSubject.id == assignment_id,
     ).first()
     if not assignment:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Subject assignment not found.")
+    subject_id = assignment.subject_id
     if principal.role == "teacher" and assignment.teacher_id != principal.teacher_id:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "You are not assigned to this subject.")
 
