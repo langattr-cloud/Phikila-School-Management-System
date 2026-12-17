@@ -21,20 +21,11 @@ HEADERS = [
 ]
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--academic-year", required=True, help="Exact academic-year name in the school setup")
-    parser.add_argument("--level", required=True, help="Exact education-level name or code in the school setup")
-    parser.add_argument("--class-name", required=True, help="Exact class name for that year and level")
-    parser.add_argument("--term", required=True, help="Exact term name for that academic year")
-    parser.add_argument("--output", type=Path, default=Path("phikila-student-demo-import.csv"))
-    args = parser.parse_args()
-
+def convert(output: Path, academic_year: str, level: str, school_class: str, term: str) -> int:
     data = json.loads(FIXTURE.read_text(encoding="utf-8"))
     if not data.get("metadata", {}).get("synthetic"):
-        raise SystemExit("Refusing to export a fixture not explicitly marked synthetic.")
-
-    with args.output.open("w", newline="", encoding="utf-8-sig") as handle:
+        raise ValueError("Refusing to export a fixture not explicitly marked synthetic.")
+    with output.open("w", newline="", encoding="utf-8-sig") as handle:
         writer = csv.DictWriter(handle, fieldnames=HEADERS)
         writer.writeheader()
         for student in data["students"]:
@@ -54,17 +45,28 @@ def main() -> None:
                 "national_id": student.get("national_id") or "",
                 "admission_date": student.get("admission_date") or "",
                 "status": student.get("status") or "active",
-                "academic_year": args.academic_year,
-                "level": args.level,
-                "class": args.class_name,
-                "term": args.term,
+                "academic_year": academic_year,
+                "level": level,
+                "class": school_class,
+                "term": term,
                 "guardian_full_name": guardian["full_name"],
                 "guardian_relationship": guardian["relationship"],
                 "guardian_phone": guardian["phone"],
                 "guardian_email": guardian.get("email") or "",
             })
-    print(f"Wrote {len(data['students'])} synthetic student rows to {args.output}")
+    return len(data["students"])
 
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--academic-year", required=True, help="Exact academic-year name in the school setup")
+    parser.add_argument("--level", required=True, help="Exact education-level name or code in the school setup")
+    parser.add_argument("--class-name", required=True, help="Exact class name for that year and level")
+    parser.add_argument("--term", required=True, help="Exact term name for that academic year")
+    parser.add_argument("--output", type=Path, default=Path("phikila-student-demo-import.csv"))
+    args = parser.parse_args()
+    count = convert(args.output, args.academic_year, args.level, args.class_name, args.term)
+    print(f"Wrote {count} synthetic student rows to {args.output}")
 
 if __name__ == "__main__":
     main()
