@@ -116,12 +116,110 @@ function ConfigurationPanel({ exam, onUpdated }: { exam: Examination; onUpdated:
 }
 
 function MarkEntryTab({ exam }: { exam: Examination }) {
-  const [subjects, setSubjects] = useState<ExamSubject[]>([]); const [students, setStudents] = useState<StudentListItem[]>([]); const [subjectId, setSubjectId] = useState(''); const [scores, setScores] = useState<Record<number, string>>({}); const [remarks, setRemarks] = useState<Record<number, string>>({}); const [message, setMessage] = useState<string | null>(null); const [busy, setBusy] = useState(false)
-  useEffect(() => { void examinations.listSubjects(exam.id).then(setSubjects).catch(err => setMessage(friendlyApiError(err, 'load mark entry'))) }, [exam.id])
-  const subject = subjects.find(item => item.subject_id === Number(subjectId)); const max = subject?.total_marks ?? exam.total_marks
-  useEffect(() => { if (!subject) { setStudents([]); return }; const query = new URLSearchParams({ page: '1', page_size: '100', academic_year_id: String(subject.academic_year_id), level_id: String(subject.level_id), class_id: String(subject.school_class_id) }); void Promise.all([apiFetch<{ items: StudentListItem[]; total: number }>(`/api/v1/students?${query.toString()}`), examinations.listEntries(exam.id, subject.subject_id)]).then(([response, rows]) => { setStudents(response.items); const nextScores: Record<number, string> = {}; const nextRemarks: Record<number, string> = {}; rows.forEach(row => { if (row.score != null) nextScores[row.student_id] = String(row.score); if (row.remarks) nextRemarks[row.student_id] = row.remarks }); setScores(nextScores); setRemarks(nextRemarks) }).catch(err => setMessage(friendlyApiError(err, 'load marks'))) }, [exam.id, subject])
-  async function save() { if (!subject) return; setBusy(true); try { const entries = Object.entries(scores).filter(([, value]) => value !== '').map(([id, value]) => ({ student_id: Number(id), subject_id: subject.subject_id, score: Number(value), remarks: remarks[Number(id)] || null })); const result = await examinations.enterScores(exam.id, entries); setMessage(`Saved ${result.created + result.updated} marks.`) } catch (err) { setMessage(friendlyApiError(err, 'save marks')) } finally { setBusy(false) } }
-  return <section className="section"><h2 className="section__title">Mark Entry — {exam.name}</h2>{message && <Alert tone="info">{message}</Alert>}<div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'end', marginBottom: 'var(--space-3)' }}><Select label="Subject assignment" value={subjectId} options={subjects.map(item => [item.subject_id, `${item.grade}${item.stream ? ` · ${item.stream}` : ''} · Class #${item.school_class_id} · Subject ${item.subject_id}`] as Option)} onChange={setSubjectId} /><Badge tone={exam.status === 'active' ? 'success' : 'warning'}>{exam.status}</Badge></div>{!subject ? <EmptyState title="Select a subject" description="Choose a configured subject to load students from its canonical school class." /> : <><div style={{ overflowX: 'auto' }}><table style={{ width: '100%' }}><thead><tr><th>Admission</th><th>Student</th><th>Score / {max}</th><th>Remarks</th></tr></thead><tbody>{students.map(student => <tr key={student.id}><td>{student.admission_number}</td><td>{student.first_name} {student.last_name}</td><td><input className="input" style={{ maxWidth: '8rem' }} type="number" min="0" max={max} value={scores[student.id] ?? ''} onChange={e => setScores({ ...scores, [student.id]: e.target.value })} /></td><td><input className="input" value={remarks[student.id] ?? ''} onChange={e => setRemarks({ ...remarks, [student.id]: e.target.value })} /></td></tr>)}</tbody></table></div><button className="button button--primary" disabled={busy || exam.status !== 'active' || !students.length} onClick={save}>{busy ? 'Saving…' : 'Save marks'}</button>{exam.status !== 'active' && <p style={{ color: 'var(--color-ink-muted)' }}>Mark entry is available only while the examination is active.</p>}</>}</section>
+  const [subjects, setSubjects] = useState<ExamSubject[]>([])
+  const [students, setStudents] = useState<StudentListItem[]>([])
+  const [subjectId, setSubjectId] = useState('')
+  const [scores, setScores] = useState<Record<number, string>>({})
+  const [remarks, setRemarks] = useState<Record<number, string>>({})
+  const [message, setMessage] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [csvFile, setCsvFile] = useState<File | null>(null)
+
+  useEffect(() => {
+    void examinations.listSubjects(exam.id).then(rows => {
+      setSubjects(rows)
+      setSubjectId(current => current && rows.some(row => row.subject_id === Number(current)) ? current : '')
+    }).catch(err => setMessage(friendlyApiError(err, 'load mark entry')))
+  }, [exam.id])
+
+  const subject = subjects.find(item => item.subject_id === Number(subjectId))
+  const max = subject?.total_marks ?? exam.total_marks
+
+  useEffect(() => {
+    if (!subject) { setStudents([]); setScores({}); setRemarks({}); return }
+    const query = new URLSearchParams({ page: '1', page_size: '100', academic_year_id: String(subject.academic_year_id), level_id: String(subject.level_id), class_id: String(subject.school_class_id) })
+    void Promise.all([
+      apiFetch<{ items: StudentListItem[]; total: number }>(`/api/v1/students?${query.toString()}`),
+      examinations.listEntries(exam.id, subject.subject_id),
+    ]).then(([response, rows]) => {
+      setStudents(response.items)
+      const nextScores: Record<number, string> = {}
+      const nextRemarks: Record<number, string> = {}
+      rows.forEach(row => {
+        if (row.score != null) nextScores[row.student_id] = String(row.score)
+        if (row.remarks) nextRemarks[row.student_id] = row.remarks
+      })
+      setScores(nextScores)
+      setRemarks(nextRemarks)
+    }).catch(err => setMessage(friendlyApiError(err, 'load marks')))
+  }, [exam.id, subject])
+
+  async function save() {
+    if (!subject) return
+    const entries = Object.entries(scores).filter(([, value]) => value !== '').map(([id, value]) => ({ student_id: Number(id), subject_id: subject.subject_id, score: Number(value), remarks: remarks[Number(id)] || null }))
+    if (!entries.length) { setMessage('Enter at least one score before saving.'); return }
+    if (entries.some(entry => !Number.isFinite(entry.score) || entry.score < 0 || entry.score > max)) { setMessage(`Scores must be between 0 and ${max}.`); return }
+    setBusy(true)
+    try {
+      const result = await examinations.enterScores(exam.id, entries)
+      setMessage(`Saved ${result.created + result.updated} marks.`)
+    } catch (err) { setMessage(friendlyApiError(err, 'save marks')) }
+    finally { setBusy(false) }
+  }
+
+  async function importCsv() {
+    if (!csvFile) return
+    if (!csvFile.name.toLowerCase().endsWith('.csv')) { setMessage('Choose a .csv file.'); return }
+    setBusy(true)
+    try {
+      const result = await examinations.importScoresCsv(exam.id, csvFile)
+      setMessage(`Imported marks: ${result.created} new, ${result.updated} updated.`)
+      setCsvFile(null)
+      if (subject) {
+        const rows = await examinations.listEntries(exam.id, subject.subject_id)
+        setScores(Object.fromEntries(rows.filter(row => row.score != null).map(row => [row.student_id, String(row.score)])))
+        setRemarks(Object.fromEntries(rows.filter(row => row.remarks).map(row => [row.student_id, row.remarks as string])))
+      }
+    } catch (err) { setMessage(friendlyApiError(err, 'import examination marks')) }
+    finally { setBusy(false) }
+  }
+
+  function downloadTemplate() {
+    const content = 'admission_number,subject_id,score,remarks\\nPS-8001,1,88,Good work\\n'
+    const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }))
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = 'phikila-exam-marks-template.csv'
+    anchor.click()
+    URL.revokeObjectURL(url)
+  }
+
+  return <section className="section">
+    <h2 className="section__title">Mark Entry — {exam.name}</h2>
+    {message && <Alert tone="info">{message}</Alert>}
+    <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'end', marginBottom: 'var(--space-3)', flexWrap: 'wrap' }}>
+      <Select label="Subject assignment" value={subjectId} options={subjects.map(item => [item.subject_id, `${item.grade}${item.stream ? ` · ${item.stream}` : ''} · Class #${item.school_class_id} · Subject ${item.subject_id}`] as Option)} onChange={setSubjectId} />
+      <Badge tone={exam.status === 'active' ? 'success' : 'warning'}>{exam.status}</Badge>
+    </div>
+    {exam.status === 'active' && <div className="card" style={{ padding: 'var(--space-3)', marginBottom: 'var(--space-3)' }}>
+      <strong>Import marks from CSV</strong>
+      <p style={{ color: 'var(--color-ink-muted)', fontSize: '.875rem' }}>Required columns: admission_number, subject_id, score. Optional: remarks. Admission numbers are resolved within your school, and all rows are validated before any marks are saved.</p>
+      <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center', flexWrap: 'wrap' }}>
+        <button type="button" className="button button--secondary button--sm" onClick={downloadTemplate}>Download CSV template</button>
+        <input type="file" accept=".csv,text/csv" onChange={event => setCsvFile(event.target.files?.[0] ?? null)} />
+        <button type="button" className="button button--primary button--sm" disabled={!csvFile || busy} onClick={() => void importCsv()}>{busy ? 'Importing…' : 'Import marks'}</button>
+      </div>
+    </div>}
+    {!subject ? <EmptyState title="Select a subject" description="Choose a configured subject to load students from its canonical school class." /> : <>
+      <div style={{ overflowX: 'auto' }}>
+        <table style={{ width: '100%' }}><thead><tr><th>Admission</th><th>Student</th><th>Score / {max}</th><th>Remarks</th></tr></thead>
+          <tbody>{students.map(student => <tr key={student.id}><td>{student.admission_number}</td><td>{student.first_name} {student.last_name}</td><td><input className="input" style={{ maxWidth: '8rem' }} type="number" min="0" max={max} value={scores[student.id] ?? ''} onChange={event => setScores({ ...scores, [student.id]: event.target.value })} /></td><td><input className="input" value={remarks[student.id] ?? ''} onChange={event => setRemarks({ ...remarks, [student.id]: event.target.value })} /></td></tr>)}</tbody>
+        </table>
+      </div>
+      <button className="button button--primary" disabled={busy || exam.status !== 'active' || !students.length} onClick={() => void save()}>{busy ? 'Saving…' : 'Save marks'}</button>
+      {exam.status !== 'active' && <p style={{ color: 'var(--color-ink-muted)' }}>Mark entry is available only while the examination is active.</p>}
+    </>}
+  </section>
 }
 
 function ResultsTab({ exam }: { exam: Examination }) { const [results, setResults] = useState<StudentResult[]>([]); const [analysis, setAnalysis] = useState<ResultsAnalysis | null>(null); const [selected, setSelected] = useState<StudentResult | null>(null); const [message, setMessage] = useState<string | null>(null); useEffect(() => { void Promise.all([examinations.generateResults(exam.id), examinations.resultsAnalysis(exam.id)]).then(([rows, resultAnalysis]) => { setResults(rows); setAnalysis(resultAnalysis) }).catch(err => setMessage(friendlyApiError(err, 'generate results'))) }, [exam.id]); return <section className="section">{message && <Alert tone="error">{message}</Alert>}<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}><h2 className="section__title">Results — {exam.name}</h2><button className="button button--secondary button--sm" onClick={() => window.print()}>Print</button></div>{analysis && <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}><Badge tone="info">Students: {analysis.cohort_size}</Badge><Badge tone="info">Cohort mean: {analysis.cohort_mean ?? '—'}%</Badge>{Object.entries(analysis.band_distribution).map(([key, value]) => <Badge key={key}>{key}: {value}</Badge>)}</div>}<div style={{ overflowX: 'auto' }}><table style={{ width: '100%' }}><thead><tr><th>#</th><th>Admission</th><th>Name</th><th>Total</th><th>Average</th><th>%</th><th>Band</th><th /></tr></thead><tbody>{results.map(result => <tr key={result.student_id}><td>{result.position}</td><td>{result.admission_number}</td><td>{result.student_name}</td><td>{result.total_score}</td><td>{result.average}</td><td>{result.percentage ?? '—'}</td><td>{result.band ?? '—'}</td><td><button className="button button--ghost button--sm" onClick={() => setSelected(result)}>Report card</button></td></tr>)}</tbody></table></div>{selected && <ReportCard result={selected} exam={exam} onClose={() => setSelected(null)} />}</section> }
