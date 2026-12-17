@@ -29,6 +29,12 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci --include=dev
 
+      - name: Report dependency audit findings
+        if: always()
+        run: |
+          npm audit --json > /tmp/npm-audit.json || true
+          node --input-type=module -e 'import fs from "node:fs"; const a=JSON.parse(fs.readFileSync("/tmp/npm-audit.json","utf8")); console.log(JSON.stringify({metadata:a.metadata?.vulnerabilities, vulnerabilities:Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x === "string" ? x : {title:x.title,url:x.url,range:x.range})}))},null,2))'
+
       - name: Fail on moderate or higher dependency vulnerabilities
         run: npm audit --audit-level=moderate
       - name: Check shared class lessons regression guards
