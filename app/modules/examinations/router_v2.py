@@ -373,6 +373,47 @@ async def import_scores_csv(
         })
     if not entries:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "No mark rows were found below the header row.")
+
+    # Preflight every entry before the shared score writer can mutate any row.
+    exam = _exam(db, principal.school_id, exam_id)
+    _assert_mutable(exam)
+    assignments = db.query(m.ExamSubject).filter(
+        m.ExamSubject.exam_id == exam_id,
+        m.ExamSubject.school_id == principal.school_id,
+    ).all()
+    for entry in entries:
+        matching = [item for item in assignments if item.subject_id == entry.subject_id]
+        if not matching:
+            errors.append(f"Subject {entry.subject_id} is not assigned to this examination.")
+            continue
+        student = db.query(Student).filter(
+            Student.id == entry.student_id,
+            Student.school_id == principal.school_id,
+        ).first()
+        if not student:
+            errors.append(f"Student for subject {entry.subject_id} was not found.")
+            continue
+        valid_assignment = next((item for item in matching if db.query(StudentEnrollment.id).filter(
+            StudentEnrollment.student_id == student.id,
+            StudentEnrollment.school_id == principal.school_id,
+            StudentEnrollment.status == "active",
+            StudentEnrollment.academic_year_id == item.academic_year_id,
+            StudentEnrollment.level_id == item.level_id,
+            StudentEnrollment.school_class_id == item.school_class_id,
+        ).first()), None)
+        if not valid_assignment:
+            errors.append(f"Student {student.admission_number} is not actively enrolled in a class assigned to subject {entry.subject_id}.")
+            continue
+        if entry.score > valid_assignment.total_marks:
+            errors.append(f"Student {student.admission_number}: score for subject {entry.subject_id} exceeds {valid_assignment.total_marks}.")
+        if principal.role == "teacher" and not _can_enter(db, principal, exam_id, entry.subject_id, entry.student_id):
+            errors.append(f"Student {student.admission_number}: you are not assigned to enter marks for subject {entry.subject_id}.")
+    if errors:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, {
+            "message": "Marks import validation failed. No marks were saved.",
+            "errors": errors[:100],
+            "error_count": len(errors),
+        })
     return enter_scores(exam_id, s.BulkScoreEntry(entries=entries), db, principal)
 
 
