@@ -27,4 +27,4 @@ Run the fixture validator with:
 python -m unittest tests.test_student_exam_demo_fixture
 ```
 
-The validator checks the learner/admission-number relationships, subject coverage, score bounds, and computed cohort totals/averages. It does not connect to a database.
+The validators check the learner/admission-number relationships, subject coverage, score bounds, CSV column mapping, guardian fields, and computed cohort totals/averages. They do not connect to a database. Run both with `python -m unittest tests.test_student_exam_demo_fixture tests.test_student_demo_csv`.
