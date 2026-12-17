@@ -1,7 +1,9 @@
 """Examination management API using canonical academic enrollment context."""
 from __future__ import annotations
 from datetime import date
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from io import StringIO
+import csv
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, status
 from pydantic import BaseModel, Field
 from sqlalchemy import delete as sa_delete
 from sqlalchemy.orm import Session
@@ -305,6 +307,74 @@ def update_exam_subject_assignment(exam_id: int, assignment_id: int, payload: Ex
     if d and d.id != assignment_id: raise HTTPException(status.HTTP_409_CONFLICT, "That subject is already assigned to this examination grade/stream.")
     for k, v in payload.model_dump().items(): setattr(x, k, v)
     db.commit(); db.refresh(x); return _subject_response(db, x)
+
+@router.post("/examinations/{exam_id}/entries/import", response_model=dict, status_code=201)
+async def import_scores_csv(
+    exam_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require_role("teacher")),
+):
+    """Import marks from UTF-8 CSV; validates the entire file before saving."""
+    filename = (file.filename or "").lower()
+    if not filename.endswith(".csv"):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Please upload a CSV file.")
+    content = await file.read()
+    if not content:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "The CSV file is empty.")
+    if len(content) > 5 * 1024 * 1024:
+        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "The CSV file must be 5 MB or smaller.")
+    try:
+        reader = csv.DictReader(StringIO(content.decode("utf-8-sig")))
+    except UnicodeDecodeError as exc:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "CSV files must use UTF-8 encoding.") from exc
+    required = {"admission_number", "subject_id", "score"}
+    headers = {str(value or "").strip().lower() for value in (reader.fieldnames or [])}
+    missing = sorted(required - headers)
+    if missing:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"Missing required columns: {', '.join(missing)}.")
+    entries = []
+    seen: set[tuple[str, int]] = set()
+    errors: list[str] = []
+    for row_number, row in enumerate(reader, start=2):
+        admission = (row.get("admission_number") or "").strip()
+        if not admission and not any((value or "").strip() for value in row.values()):
+            continue
+        try:
+            subject_id = int((row.get("subject_id") or "").strip())
+            score = float((row.get("score") or "").strip())
+            if not admission or subject_id < 1:
+                raise ValueError("Admission number and a positive subject ID are required.")
+            if score < 0:
+                raise ValueError("Score cannot be negative.")
+            key = (admission.casefold(), subject_id)
+            if key in seen:
+                raise ValueError("Duplicate admission number and subject combination.")
+            seen.add(key)
+            student = db.query(Student).filter(
+                Student.school_id == principal.school_id,
+                Student.admission_number.ilike(admission),
+            ).first()
+            if not student:
+                raise ValueError(f"Admission number '{admission}' was not found in this school.")
+            entries.append(s.ScoreEntry(
+                student_id=student.id,
+                subject_id=subject_id,
+                score=score,
+                remarks=(row.get("remarks") or "").strip() or None,
+            ))
+        except (ValueError, TypeError) as exc:
+            errors.append(f"Row {row_number}: {exc}")
+    if errors:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, {
+            "message": "Marks import validation failed. No marks were saved.",
+            "errors": errors[:100],
+            "error_count": len(errors),
+        })
+    if not entries:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "No mark rows were found below the header row.")
+    return enter_scores(exam_id, s.BulkScoreEntry(entries=entries), db, principal)
+
 
 @router.post("/examinations/{exam_id}/entries", response_model=dict, status_code=201)
 def enter_scores(exam_id: int, payload: s.BulkScoreEntry, db: Session = Depends(get_db), principal: Principal = Depends(require_role("teacher"))):
