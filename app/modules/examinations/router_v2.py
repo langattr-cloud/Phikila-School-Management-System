@@ -325,12 +325,15 @@ async def import_scores_csv(
     if len(content) > 5 * 1024 * 1024:
         raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "The CSV file must be 5 MB or smaller.")
     try:
-        reader = csv.DictReader(StringIO(content.decode("utf-8-sig")))
+        csv_text = content.decode("utf-8-sig")
     except UnicodeDecodeError as exc:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "CSV files must use UTF-8 encoding.") from exc
+    reader = csv.DictReader(StringIO(csv_text))
     required = {"admission_number", "subject_id", "score"}
     headers = {str(value or "").strip().lower() for value in (reader.fieldnames or [])}
     missing = sorted(required - headers)
+    if not missing:
+        reader.fieldnames = [str(value or "").strip().lower() for value in reader.fieldnames]
     if missing:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"Missing required columns: {', '.join(missing)}.")
     entries = []
@@ -393,15 +396,16 @@ async def import_scores_csv(
         if not student:
             errors.append(f"Student for subject {entry.subject_id} was not found.")
             continue
-        valid_assignment = next((item for item in matching if db.query(StudentEnrollment.id).filter(
+        enrollment = db.query(StudentEnrollment).filter(
             StudentEnrollment.student_id == student.id,
             StudentEnrollment.school_id == principal.school_id,
             StudentEnrollment.status == "active",
-            StudentEnrollment.academic_year_id == item.academic_year_id,
-            StudentEnrollment.level_id == item.level_id,
-            StudentEnrollment.school_class_id == item.school_class_id,
-        ).first()), None)
-        if not valid_assignment:
+        ).order_by(StudentEnrollment.enrollment_date.desc(), StudentEnrollment.id.desc()).first()
+        valid_assignment = next((item for item in matching if enrollment
+            and item.academic_year_id == enrollment.academic_year_id
+            and item.level_id == enrollment.level_id
+            and item.school_class_id == enrollment.school_class_id), None)
+        if not enrollment or not valid_assignment:
             errors.append(f"Student {student.admission_number} is not actively enrolled in a class assigned to subject {entry.subject_id}.")
             continue
         if entry.score > valid_assignment.total_marks:
