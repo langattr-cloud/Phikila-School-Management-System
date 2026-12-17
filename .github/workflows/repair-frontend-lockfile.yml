@@ -39,3 +39,5 @@ jobs:
             git commit -m "Repair frontend package lockfile"
             git push origin HEAD:feature/populate-student-exam-modules
           fi
+
+# Trigger lockfile regeneration.
