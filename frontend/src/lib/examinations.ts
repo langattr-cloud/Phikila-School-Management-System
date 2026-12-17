@@ -42,6 +42,7 @@ export const examinations = {
   assignSubject: (examId: number, payload: ExamSubjectCreate) => send<ExamSubject>(`${BASE}/examinations/${examId}/subjects`, 'POST', payload),
   updateSubject: (examId: number, assignmentId: number, payload: ExamSubjectCreate) => send<ExamSubject>(`${BASE}/examinations/${examId}/subjects/${assignmentId}`, 'PATCH', payload),
   enterScores: (examId: number, entries: ScoreEntry[]) => send<{ created: number; updated: number }>(`${BASE}/examinations/${examId}/entries`, 'POST', { entries }),
+  importScoresCsv: (examId: number, file: File) => { const form = new FormData(); form.append('file', file); return apiFetch<{ created: number; updated: number }>(`${BASE}/examinations/${examId}/entries/import`, { method: 'POST', body: form }) },
   listEntries: (examId: number, subjectId?: number, studentId?: number) => { const q = new URLSearchParams(); if (subjectId != null) q.set('subject_id', String(subjectId)); if (studentId != null) q.set('student_id', String(studentId)); const s = q.toString(); return get<ExamEntry[]>(`${BASE}/examinations/${examId}/entries${s ? `?${s}` : ''}`) },
   generateResults: (examId: number, context: AcademicContext = {}) => { const q = contextQuery(context); return get<StudentResult[]>(`${BASE}/examinations/${examId}/results${q ? `?${q}` : ''}`) },
   resultsAnalysis: (examId: number) => get<ResultsAnalysis>(`${BASE}/examinations/${examId}/results/analysis`),
