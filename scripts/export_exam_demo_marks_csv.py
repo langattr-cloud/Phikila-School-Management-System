@@ -6,7 +6,8 @@ import csv
 import json
 from pathlib import Path
 
-FIXTURE = Path(__file__).parent / "fixtures" / "phikila_students_and_examination_demo.json"
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURE = ROOT / "tests" / "fixtures" / "phikila_students_and_examination_demo.json"
 
 
 def parse_subject_ids(values: list[str]) -> dict[str, int]:
