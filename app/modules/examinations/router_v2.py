@@ -422,27 +422,27 @@ def enter_scores(exam_id: int, payload: s.BulkScoreEntry, db: Session = Depends(
     if principal.role not in ("teacher", "scheduler", "admin"):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Only assigned teachers and examination administrators may enter marks.")
     exam = _exam(db, principal.school_id, exam_id); _assert_mutable(exam)
-    assignments = {r.subject_id: r for r in db.query(m.ExamSubject).filter(m.ExamSubject.exam_id == exam_id, m.ExamSubject.school_id == principal.school_id).all()}
+    assignments: dict[int, list[m.ExamSubject]] = {}
+    for assignment_row in db.query(m.ExamSubject).filter(m.ExamSubject.exam_id == exam_id, m.ExamSubject.school_id == principal.school_id).all():
+        assignments.setdefault(assignment_row.subject_id, []).append(assignment_row)
     if not assignments: raise HTTPException(status.HTTP_409_CONFLICT, "Configure at least one subject before entering marks.")
     if principal.role == "teacher" and any(not _can_enter(db, principal, exam_id, e.subject_id, e.student_id) for e in payload.entries):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "You can only load marks for your assigned grade/stream and subject.")
     created = updated = 0
     for e in payload.entries:
-        assignment = assignments.get(e.subject_id)
-        if not assignment: raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"Subject {e.subject_id} is not assigned to this examination.")
-        if e.score > assignment.total_marks: raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"Score for subject {e.subject_id} cannot exceed {assignment.total_marks}.")
+        subject_assignments = assignments.get(e.subject_id, [])
+        if not subject_assignments: raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"Subject {e.subject_id} is not assigned to this examination.")
         student = db.query(Student).filter(Student.id == e.student_id, Student.school_id == principal.school_id).first()
         if not student: raise HTTPException(status.HTTP_404_NOT_FOUND, f"Student {e.student_id} not found.")
         enrollment = db.query(StudentEnrollment).filter(
             StudentEnrollment.student_id == student.id,
             StudentEnrollment.school_id == principal.school_id,
             StudentEnrollment.status == "active",
-            StudentEnrollment.academic_year_id == assignment.academic_year_id,
-            StudentEnrollment.level_id == assignment.level_id,
-            StudentEnrollment.school_class_id == assignment.school_class_id,
-        ).first()
-        if not enrollment:
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"Student {student.admission_number} is not actively enrolled in the assigned grade/stream.")
+        ).order_by(StudentEnrollment.enrollment_date.desc(), StudentEnrollment.id.desc()).first()
+        assignment = next((item for item in subject_assignments if enrollment and item.academic_year_id == enrollment.academic_year_id and item.level_id == enrollment.level_id and item.school_class_id == enrollment.school_class_id), None)
+        if not enrollment or not assignment:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"Student {student.admission_number} is not actively enrolled in a class assigned to subject {e.subject_id}.")
+        if e.score > assignment.total_marks: raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"Score for subject {e.subject_id} cannot exceed {assignment.total_marks}.")
         grade = e.grade
         if not grade:
             _, level = resolve_student_education_level(db, student, getattr(exam.series, "academic_year_id", None)); grade = compute_grade(db, principal.school_id, level, e.score, assignment.total_marks)
