@@ -1,0 +1,388 @@
+{
+  "metadata": {
+    "title": "Phikila Student and Examination Demonstration Dataset",
+    "version": 1,
+    "synthetic": true,
+    "created_for": "local/demo environments only",
+    "notes": "All learner and guardian records are fictional. Map academic year, level, grade, stream, class and subject records to IDs in the target school before entering through the application."
+  },
+  "students": [
+    {
+      "admission_number": "PS-8001",
+      "first_name": "Amani",
+      "last_name": "Otieno",
+      "date_of_birth": "2009-01-15",
+      "gender": "Male",
+      "admission_date": "2026-01-12",
+      "status": "active",
+      "academic_placement": {
+        "academic_year": "2026",
+        "level": "Junior",
+        "grade": "Grade 8",
+        "stream": "A"
+      },
+      "guardian": {
+        "full_name": "Peter Otieno",
+        "relationship": "Parent",
+        "phone": "0712345670",
+        "email": null
+      }
+    },
+    {
+      "admission_number": "PS-8002",
+      "first_name": "Brian",
+      "last_name": "Kamau",
+      "date_of_birth": "2010-02-15",
+      "gender": "Female",
+      "admission_date": "2026-01-12",
+      "status": "active",
+      "academic_placement": {
+        "academic_year": "2026",
+        "level": "Junior",
+        "grade": "Grade 8",
+        "stream": "A"
+      },
+      "guardian": {
+        "full_name": "Mary Kamau",
+        "relationship": "Parent",
+        "phone": "0712345671",
+        "email": null
+      }
+    },
+    {
+      "admission_number": "PS-8003",
+      "first_name": "Chipo",
+      "last_name": "Mwangi",
+      "date_of_birth": "2011-03-15",
+      "gender": "Male",
+      "admission_date": "2026-01-12",
+      "status": "active",
+      "academic_placement": {
+        "academic_year": "2026",
+        "level": "Junior",
+        "grade": "Grade 8",
+        "stream": "A"
+      },
+      "guardian": {
+        "full_name": "Joseph Mwangi",
+        "relationship": "Parent",
+        "phone": "0712345672",
+        "email": null
+      }
+    },
+    {
+      "admission_number": "PS-8004",
+      "first_name": "Daisy",
+      "last_name": "Wanjiku",
+      "date_of_birth": "2009-04-15",
+      "gender": "Female",
+      "admission_date": "2026-01-12",
+      "status": "active",
+      "academic_placement": {
+        "academic_year": "2026",
+        "level": "Junior",
+        "grade": "Grade 8",
+        "stream": "A"
+      },
+      "guardian": {
+        "full_name": "Grace Wanjiku",
+        "relationship": "Parent",
+        "phone": "0712345673",
+        "email": null
+      }
+    },
+    {
+      "admission_number": "PS-8005",
+      "first_name": "Eliud",
+      "last_name": "Kiptoo",
+      "date_of_birth": "2010-05-15",
+      "gender": "Male",
+      "admission_date": "2026-01-12",
+      "status": "active",
+      "academic_placement": {
+        "academic_year": "2026",
+        "level": "Junior",
+        "grade": "Grade 8",
+        "stream": "A"
+      },
+      "guardian": {
+        "full_name": "Samuel Kiptoo",
+        "relationship": "Parent",
+        "phone": "0712345674",
+        "email": null
+      }
+    },
+    {
+      "admission_number": "PS-8006",
+      "first_name": "Faith",
+      "last_name": "Achieng",
+      "date_of_birth": "2011-06-15",
+      "gender": "Female",
+      "admission_date": "2026-01-12",
+      "status": "active",
+      "academic_placement": {
+        "academic_year": "2026",
+        "level": "Junior",
+        "grade": "Grade 8",
+        "stream": "A"
+      },
+      "guardian": {
+        "full_name": "Peter Achieng",
+        "relationship": "Parent",
+        "phone": "0712345675",
+        "email": null
+      }
+    },
+    {
+      "admission_number": "PS-8007",
+      "first_name": "George",
+      "last_name": "Mutua",
+      "date_of_birth": "2009-07-15",
+      "gender": "Male",
+      "admission_date": "2026-01-12",
+      "status": "active",
+      "academic_placement": {
+        "academic_year": "2026",
+        "level": "Junior",
+        "grade": "Grade 8",
+        "stream": "A"
+      },
+      "guardian": {
+        "full_name": "Mary Mutua",
+        "relationship": "Parent",
+        "phone": "0712345676",
+        "email": null
+      }
+    },
+    {
+      "admission_number": "PS-8008",
+      "first_name": "Hawa",
+      "last_name": "Abdi",
+      "date_of_birth": "2010-08-15",
+      "gender": "Female",
+      "admission_date": "2026-01-12",
+      "status": "active",
+      "academic_placement": {
+        "academic_year": "2026",
+        "level": "Junior",
+        "grade": "Grade 8",
+        "stream": "A"
+      },
+      "guardian": {
+        "full_name": "Joseph Abdi",
+        "relationship": "Parent",
+        "phone": "0712345677",
+        "email": null
+      }
+    },
+    {
+      "admission_number": "PS-8009",
+      "first_name": "Ian",
+      "last_name": "Omondi",
+      "date_of_birth": "2011-09-15",
+      "gender": "Male",
+      "admission_date": "2026-01-12",
+      "status": "active",
+      "academic_placement": {
+        "academic_year": "2026",
+        "level": "Junior",
+        "grade": "Grade 8",
+        "stream": "A"
+      },
+      "guardian": {
+        "full_name": "Grace Omondi",
+        "relationship": "Parent",
+        "phone": "0712345678",
+        "email": null
+      }
+    },
+    {
+      "admission_number": "PS-8010",
+      "first_name": "Joy",
+      "last_name": "Njeri",
+      "date_of_birth": "2009-01-15",
+      "gender": "Female",
+      "admission_date": "2026-01-12",
+      "status": "active",
+      "academic_placement": {
+        "academic_year": "2026",
+        "level": "Junior",
+        "grade": "Grade 8",
+        "stream": "A"
+      },
+      "guardian": {
+        "full_name": "Samuel Njeri",
+        "relationship": "Parent",
+        "phone": "0712345679",
+        "email": null
+      }
+    }
+  ],
+  "examination": {
+    "name": "2026 Term 3 Junior School Mock Examination",
+    "education_level": "junior",
+    "academic_year": "2026",
+    "term": "Term 3",
+    "grade": "Grade 8",
+    "stream": "A",
+    "exam_date": "2026-10-12",
+    "status": "draft",
+    "total_marks_per_learning_area": 100,
+    "passing_marks": 50,
+    "subjects": [
+      {
+        "code": "ENG",
+        "name": "English",
+        "total_marks": 100,
+        "marks": {
+          "PS-8001": 88,
+          "PS-8002": 74,
+          "PS-8003": 58,
+          "PS-8004": 47,
+          "PS-8005": 36,
+          "PS-8006": 82,
+          "PS-8007": 67,
+          "PS-8008": 51,
+          "PS-8009": 79,
+          "PS-8010": 42
+        }
+      },
+      {
+        "code": "KIS",
+        "name": "Kiswahili",
+        "total_marks": 100,
+        "marks": {
+          "PS-8001": 76,
+          "PS-8002": 68,
+          "PS-8003": 64,
+          "PS-8004": 52,
+          "PS-8005": 43,
+          "PS-8006": 89,
+          "PS-8007": 73,
+          "PS-8008": 48,
+          "PS-8009": 83,
+          "PS-8010": 37
+        }
+      },
+      {
+        "code": "MAT",
+        "name": "Mathematics",
+        "total_marks": 100,
+        "marks": {
+          "PS-8001": 81,
+          "PS-8002": 79,
+          "PS-8003": 55,
+          "PS-8004": 44,
+          "PS-8005": 39,
+          "PS-8006": 78,
+          "PS-8007": 62,
+          "PS-8008": 57,
+          "PS-8009": 75,
+          "PS-8010": 45
+        }
+      },
+      {
+        "code": "SCI",
+        "name": "Integrated Science",
+        "total_marks": 100,
+        "marks": {
+          "PS-8001": 69,
+          "PS-8002": 61,
+          "PS-8003": 71,
+          "PS-8004": 49,
+          "PS-8005": 31,
+          "PS-8006": 86,
+          "PS-8007": 58,
+          "PS-8008": 53,
+          "PS-8009": 72,
+          "PS-8010": 50
+        }
+      },
+      {
+        "code": "AGR",
+        "name": "Agriculture & Nutrition",
+        "total_marks": 100,
+        "marks": {
+          "PS-8001": 84,
+          "PS-8002": 72,
+          "PS-8003": 62,
+          "PS-8004": 56,
+          "PS-8005": 45,
+          "PS-8006": 91,
+          "PS-8007": 69,
+          "PS-8008": 46,
+          "PS-8009": 81,
+          "PS-8010": 39
+        }
+      },
+      {
+        "code": "SST",
+        "name": "Social Studies",
+        "total_marks": 100,
+        "marks": {
+          "PS-8001": 92,
+          "PS-8002": 77,
+          "PS-8003": 59,
+          "PS-8004": 41,
+          "PS-8005": 38,
+          "PS-8006": 80,
+          "PS-8007": 71,
+          "PS-8008": 60,
+          "PS-8009": 77,
+          "PS-8010": 44
+        }
+      },
+      {
+        "code": "CRE",
+        "name": "Christian Religious Education",
+        "total_marks": 100,
+        "marks": {
+          "PS-8001": 87,
+          "PS-8002": 70,
+          "PS-8003": 66,
+          "PS-8004": 48,
+          "PS-8005": 42,
+          "PS-8006": 88,
+          "PS-8007": 65,
+          "PS-8008": 55,
+          "PS-8009": 84,
+          "PS-8010": 41
+        }
+      },
+      {
+        "code": "CA",
+        "name": "Creative Arts & Sports",
+        "total_marks": 100,
+        "marks": {
+          "PS-8001": 79,
+          "PS-8002": 75,
+          "PS-8003": 61,
+          "PS-8004": 53,
+          "PS-8005": 40,
+          "PS-8006": 94,
+          "PS-8007": 76,
+          "PS-8008": 63,
+          "PS-8009": 80,
+          "PS-8010": 47
+        }
+      },
+      {
+        "code": "PRETECH",
+        "name": "Pre-Technical Studies",
+        "total_marks": 100,
+        "marks": {
+          "PS-8001": 85,
+          "PS-8002": 73,
+          "PS-8003": 57,
+          "PS-8004": 45,
+          "PS-8005": 35,
+          "PS-8006": 83,
+          "PS-8007": 70,
+          "PS-8008": 49,
+          "PS-8009": 78,
+          "PS-8010": 43
+        }
+      }
+    ]
+  }
+}
