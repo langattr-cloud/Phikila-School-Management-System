@@ -34,6 +34,9 @@ HEADER_ALIASES = {
     "level": "level", "level_name": "level", "level_code": "level_code", "level_id": "level_id",
     "class": "class", "class_name": "class", "class_code": "class_code", "class_id": "class_id",
     "term": "term", "term_name": "term", "term_id": "term_id",
+    "guardian_name": "guardian_full_name", "guardian_full_name": "guardian_full_name",
+    "guardian_relationship": "guardian_relationship", "guardian_phone": "guardian_phone",
+    "guardian_email": "guardian_email",
 }
 
 
@@ -254,6 +257,23 @@ async def import_students_excel(
                 status="active",
                 enrollment_date=item["admission_date"],
             ))
+            guardian_name = (row.get("guardian_full_name") or "").strip()
+            guardian_relationship = (row.get("guardian_relationship") or "").strip()
+            guardian_phone = (row.get("guardian_phone") or "").strip()
+            if any((guardian_name, guardian_relationship, guardian_phone)):
+                if not (guardian_name and guardian_relationship and guardian_phone):
+                    raise HTTPException(
+                        status.HTTP_422_UNPROCESSABLE_ENTITY,
+                        f"Row {item['row_number']}: guardian name, relationship and phone must all be supplied together.",
+                    )
+                db.add(m.StudentGuardian(
+                    school_id=principal.school_id,
+                    student_id=student.id,
+                    full_name=guardian_name,
+                    relationship=guardian_relationship,
+                    phone=guardian_phone,
+                    email=(row.get("guardian_email") or "").strip() or None,
+                ))
             from app.modules.platform.models import TtAuditEntry
             db.add(TtAuditEntry(
                 school_id=principal.school_id,
