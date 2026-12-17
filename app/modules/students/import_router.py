@@ -212,6 +212,14 @@ async def import_students_excel(
             if not school_class:
                 errors.append(f"Row {row_number}: class '{row.get('class', '') or row.get('class_code', '')}' was not found for that academic year and level.")
                 continue
+            guardian_values = [
+                (row.get("guardian_full_name") or "").strip(),
+                (row.get("guardian_relationship") or "").strip(),
+                (row.get("guardian_phone") or "").strip(),
+            ]
+            if any(guardian_values) and not all(guardian_values):
+                errors.append(f"Row {row_number}: guardian name, relationship and phone must all be supplied together.")
+                continue
             try:
                 dob = _excel_date(row.get("date_of_birth"))
                 admission_date = _excel_date(row.get("admission_date")) or date.today()
@@ -260,12 +268,7 @@ async def import_students_excel(
             guardian_name = (row.get("guardian_full_name") or "").strip()
             guardian_relationship = (row.get("guardian_relationship") or "").strip()
             guardian_phone = (row.get("guardian_phone") or "").strip()
-            if any((guardian_name, guardian_relationship, guardian_phone)):
-                if not (guardian_name and guardian_relationship and guardian_phone):
-                    raise HTTPException(
-                        status.HTTP_422_UNPROCESSABLE_ENTITY,
-                        f"Row {item['row_number']}: guardian name, relationship and phone must all be supplied together.",
-                    )
+            if guardian_name and guardian_relationship and guardian_phone:
                 db.add(m.StudentGuardian(
                     school_id=principal.school_id,
                     student_id=student.id,
