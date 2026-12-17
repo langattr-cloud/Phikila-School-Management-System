@@ -35,6 +35,7 @@
     "vite": "^7.1.2"
   },
   "overrides": {
-    "minimatch": "11.0.4"
+    "minimatch": "11.0.13"
   }
 }
+

@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
-from io import BytesIO
+from io import BytesIO, StringIO
+import csv
 import re
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
@@ -33,6 +34,9 @@ HEADER_ALIASES = {
     "level": "level", "level_name": "level", "level_code": "level_code", "level_id": "level_id",
     "class": "class", "class_name": "class", "class_code": "class_code", "class_id": "class_id",
     "term": "term", "term_name": "term", "term_id": "term_id",
+    "guardian_name": "guardian_full_name", "guardian_full_name": "guardian_full_name",
+    "guardian_relationship": "guardian_relationship", "guardian_phone": "guardian_phone",
+    "guardian_email": "guardian_email",
 }
 
 
@@ -135,20 +139,27 @@ async def import_students_excel(
 ):
     """Validate and import an .xlsx workbook atomically for the current school."""
     filename = (file.filename or "").lower()
-    if not filename.endswith(".xlsx"):
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Please upload an Excel .xlsx file.")
+    if not filename.endswith((".xlsx", ".csv")):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Please upload an Excel .xlsx or CSV file.")
     content = await file.read()
     if len(content) > MAX_FILE_BYTES:
         raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "The Excel file must be 10 MB or smaller.")
     if not content:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "The Excel file is empty.")
+    workbook = None
     try:
-        workbook = load_workbook(BytesIO(content), read_only=True, data_only=True)
-        sheet = workbook.active
-        rows = sheet.iter_rows(values_only=True)
+        if filename.endswith(".xlsx"):
+            workbook = load_workbook(BytesIO(content), read_only=True, data_only=True)
+            rows = workbook.active.iter_rows(values_only=True)
+        else:
+            try:
+                csv_text = content.decode("utf-8-sig")
+            except UnicodeDecodeError as exc:
+                raise HTTPException(status.HTTP_400_BAD_REQUEST, "CSV files must use UTF-8 encoding.") from exc
+            rows = csv.reader(StringIO(csv_text))
         raw_headers = next(rows, None)
         if not raw_headers:
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, "The first worksheet has no header row.")
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "The uploaded file has no header row.")
         headers: list[str] = []
         for header in raw_headers:
             normalized = HEADER_ALIASES.get(_key(header), _key(header))
@@ -201,6 +212,14 @@ async def import_students_excel(
             if not school_class:
                 errors.append(f"Row {row_number}: class '{row.get('class', '') or row.get('class_code', '')}' was not found for that academic year and level.")
                 continue
+            guardian_values = [
+                (row.get("guardian_full_name") or "").strip(),
+                (row.get("guardian_relationship") or "").strip(),
+                (row.get("guardian_phone") or "").strip(),
+            ]
+            if any(guardian_values) and not all(guardian_values):
+                errors.append(f"Row {row_number}: guardian name, relationship and phone must all be supplied together.")
+                continue
             try:
                 dob = _excel_date(row.get("date_of_birth"))
                 admission_date = _excel_date(row.get("admission_date")) or date.today()
@@ -210,7 +229,8 @@ async def import_students_excel(
             prepared.append({"row_number": row_number, "row": row, "year": year, "level": level, "class": school_class, "term": term, "dob": dob, "admission_date": admission_date})
 
         if errors:
-            workbook.close()
+            if workbook is not None:
+                workbook.close()
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, {"message": "Import validation failed. No students were imported.", "errors": errors})
 
         for item in prepared:
@@ -245,6 +265,18 @@ async def import_students_excel(
                 status="active",
                 enrollment_date=item["admission_date"],
             ))
+            guardian_name = (row.get("guardian_full_name") or "").strip()
+            guardian_relationship = (row.get("guardian_relationship") or "").strip()
+            guardian_phone = (row.get("guardian_phone") or "").strip()
+            if guardian_name and guardian_relationship and guardian_phone:
+                db.add(m.StudentGuardian(
+                    school_id=principal.school_id,
+                    student_id=student.id,
+                    full_name=guardian_name,
+                    relationship=guardian_relationship,
+                    phone=guardian_phone,
+                    email=(row.get("guardian_email") or "").strip() or None,
+                ))
             from app.modules.platform.models import TtAuditEntry
             db.add(TtAuditEntry(
                 school_id=principal.school_id,
@@ -255,11 +287,14 @@ async def import_students_excel(
                 summary=f"Imported student {student.first_name} {student.last_name} ({student.admission_number}) from Excel",
             ))
         db.commit()
-        workbook.close()
+        if workbook is not None:
+            workbook.close()
         return {"imported": len(prepared), "rows": len(parsed), "message": f"Successfully imported {len(prepared)} students."}
     except HTTPException:
         raise
     except Exception as exc:
+        if workbook is not None:
+            workbook.close()
         db.rollback()
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"Could not read the Excel workbook: {exc}") from exc
 
