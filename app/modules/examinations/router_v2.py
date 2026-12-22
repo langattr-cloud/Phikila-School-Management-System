@@ -45,7 +45,8 @@ def kjsea_analysis(
     stream_stats = {}
     gender_stats = {}
     for index, row in enumerate(rows, start=1):
-        gender_code = row["gender"]\n        gender = {"F": "Female", "M": "Male", "Female": "Female", "Male": "Male"}.get(gender_code, "Not recorded")
+        gender_code = row["gender"]
+        gender = {"F": "Female", "M": "Male", "Female": "Female", "Male": "Male"}.get(gender_code, "Not recorded")
         stream = row["class_code"] or "Not recorded"
         name = " ".join(part for part in (
             row["first_name"], row["middle_name"], row["last_name"]
