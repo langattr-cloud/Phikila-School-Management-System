@@ -15,6 +15,17 @@ export interface ScoreEntry { student_id: number; subject_id: number; score: num
 export interface SubjectScore { subject_id: number; score: number; grade?: string; percentage?: number; band?: string; band_label?: string }
 export interface StudentResult { student_id: number; student_name: string; admission_number: string; subject_scores: SubjectScore[]; total_score: number; average: number; position?: number; grade?: string; education_level?: 'primary' | 'junior' | 'senior' | null; percentage?: number; band?: string; band_label?: string; deviation?: number; progress?: number }
 export interface ResultsAnalysis { exam_id: number; exam_name: string; cohort_size: number; education_levels: Record<string, number>; cohort_mean?: number; band_distribution: Record<string, number>; subject_analysis: { subject_id: number; entries: number; mean_percentage?: number; band_distribution: Record<string, number> }[]; progress_summary: Record<string, number> }
+
+export interface KJSEAAnalysis {
+  assessment_year: number
+  cohort_size: number
+  overall_highest_points: number | null
+  overall_lowest_points: number | null
+  gender_analysis: { group: string; learners: number; total_points: number; average_points: number | null; highest_points: number | null; lowest_points: number | null }[]
+  stream_analysis: { group: string; learners: number; total_points: number; average_points: number | null; highest_points: number | null; lowest_points: number | null }[]
+  leaderboard: { rank: number; assessment_number: string; learner_name: string; gender: string; stream: string; position: number | null; total_points: number; learning_area_levels: Record<string, number>; placement_school: string | null; placement_category: string | null }[]
+}
+
 export interface GradeScale { id: number; school_id: number; grade: string; min_score: number; max_score: number; points: number | null; description: string | null; education_level: 'primary' | 'junior' | 'senior' | null }
 export interface GradeScaleCreate { grade: string; min_score: number; max_score: number; points?: number | null; description?: string | null; education_level?: 'primary' | 'junior' | 'senior' | null }
 
@@ -46,6 +57,7 @@ export const examinations = {
   listEntries: (examId: number, subjectId?: number, studentId?: number) => { const q = new URLSearchParams(); if (subjectId != null) q.set('subject_id', String(subjectId)); if (studentId != null) q.set('student_id', String(studentId)); const s = q.toString(); return get<ExamEntry[]>(`${BASE}/examinations/${examId}/entries${s ? `?${s}` : ''}`) },
   generateResults: (examId: number, context: AcademicContext = {}) => { const q = contextQuery(context); return get<StudentResult[]>(`${BASE}/examinations/${examId}/results${q ? `?${q}` : ''}`) },
   resultsAnalysis: (examId: number) => get<ResultsAnalysis>(`${BASE}/examinations/${examId}/results/analysis`),
+  kjseaAnalysis: (year = 2026) => get<KJSEAAnalysis>(`${BASE}/kjsea/analysis?assessment_year=${year}`),
   listGradeScale: () => get<GradeScale[]>(`${BASE}/examinations/grade-scale`),
   createGradeScale: (payload: GradeScaleCreate) => send<GradeScale>(`${BASE}/examinations/grade-scale`, 'POST', payload),
 }

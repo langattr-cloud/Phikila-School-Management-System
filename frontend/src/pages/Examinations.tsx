@@ -4,9 +4,9 @@ import { Alert } from '../components/Alert'
 import { Badge, EmptyState, LoadingBlock } from '../components/States'
 import { api, type AcademicYear, type Level, type SchoolClassSetup, type StudentListItem } from '../lib/api'
 import { apiFetch, friendlyApiError } from '../lib/api'
-import { examinations, type ExamSeries, type Examination, type ExamSubject, type ResultsAnalysis, type StudentResult } from '../lib/examinations'
+import { examinations, type ExamSeries, type Examination, type ExamSubject, type ResultsAnalysis, type StudentResult, type KJSEAAnalysis } from '../lib/examinations'
 
-type Tab = 'setup' | 'marks' | 'results'
+type Tab = 'setup' | 'marks' | 'results' | 'kjsea'
 type Option = [number, string]
 
 export default function ExaminationsPage() {
@@ -33,9 +33,9 @@ export default function ExaminationsPage() {
     <PageHeader title="Examinations" description="Configure examinations, assign subjects to canonical school classes, enter marks, and review results." />
     {error && <Alert tone="error">{error}</Alert>}
     <div className="card" style={{ padding: 'var(--space-2)', marginBottom: 'var(--space-4)', display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-      {(['setup', 'marks', 'results'] as Tab[]).map(item => <button key={item} className={`button button--sm ${tab === item ? 'button--primary' : 'button--secondary'}`} onClick={() => setTab(item)}>{item === 'setup' ? 'Examination Setup' : item === 'marks' ? 'Mark Entry' : 'Results & Report Cards'}</button>)}
+      {(['setup', 'marks', 'results', 'kjsea'] as Tab[]).map(item => <button key={item} className={`button button--sm ${tab === item ? 'button--primary' : 'button--secondary'}`} onClick={() => setTab(item)}>{item === 'setup' ? 'Examination Setup' : item === 'marks' ? 'Mark Entry' : item === 'results' ? 'Results & Report Cards' : 'KJSEA Analysis'}</button>)}
     </div>
-    {loading ? <LoadingBlock label="Loading examinations" rows={5} /> : tab === 'setup' ? <SetupTab series={series} exams={exams} onRefresh={load} onSelect={setSelected} /> : !selected ? <EmptyState title="Select an examination" description="Choose an examination from Setup first, then open Mark Entry or Results." /> : tab === 'marks' ? <MarkEntryTab exam={selected} /> : <ResultsTab exam={selected} />}
+    {loading ? <LoadingBlock label="Loading examinations" rows={5} /> : tab === 'setup' ? <SetupTab series={series} exams={exams} onRefresh={load} onSelect={setSelected} /> : tab === 'kjsea' ? <KJSEAAnalysisTab /> : !selected ? <EmptyState title="Select an examination" description="Choose an examination from Setup first, then open Mark Entry or Results." /> : tab === 'marks' ? <MarkEntryTab exam={selected} /> : <ResultsTab exam={selected} />}
   </div>
 }
 
@@ -223,6 +223,61 @@ function MarkEntryTab({ exam }: { exam: Examination }) {
 }
 
 function ResultsTab({ exam }: { exam: Examination }) { const [results, setResults] = useState<StudentResult[]>([]); const [analysis, setAnalysis] = useState<ResultsAnalysis | null>(null); const [selected, setSelected] = useState<StudentResult | null>(null); const [message, setMessage] = useState<string | null>(null); useEffect(() => { void Promise.all([examinations.generateResults(exam.id), examinations.resultsAnalysis(exam.id)]).then(([rows, resultAnalysis]) => { setResults(rows); setAnalysis(resultAnalysis) }).catch(err => setMessage(friendlyApiError(err, 'generate results'))) }, [exam.id]); return <section className="section">{message && <Alert tone="error">{message}</Alert>}<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}><h2 className="section__title">Results — {exam.name}</h2><button className="button button--secondary button--sm" onClick={() => window.print()}>Print</button></div>{analysis && <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', marginBottom: 'var(--space-3)' }}><Badge tone="info">Students: {analysis.cohort_size}</Badge><Badge tone="info">Cohort mean: {analysis.cohort_mean ?? '—'}%</Badge>{Object.entries(analysis.band_distribution).map(([key, value]) => <Badge key={key}>{key}: {value}</Badge>)}</div>}<div style={{ overflowX: 'auto' }}><table style={{ width: '100%' }}><thead><tr><th>#</th><th>Admission</th><th>Name</th><th>Total</th><th>Average</th><th>%</th><th>Band</th><th /></tr></thead><tbody>{results.map(result => <tr key={result.student_id}><td>{result.position}</td><td>{result.admission_number}</td><td>{result.student_name}</td><td>{result.total_score}</td><td>{result.average}</td><td>{result.percentage ?? '—'}</td><td>{result.band ?? '—'}</td><td><button className="button button--ghost button--sm" onClick={() => setSelected(result)}>Report card</button></td></tr>)}</tbody></table></div>{selected && <ReportCard result={selected} exam={exam} onClose={() => setSelected(null)} />}</section> }
+
+function KJSEAAnalysisTab() {
+  const [year, setYear] = useState('2026')
+  const [gender, setGender] = useState('All')
+  const [stream, setStream] = useState('All')
+  const [data, setData] = useState<KJSEAAnalysis | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const load = useCallback(async () => {
+    setBusy(true); setError(null)
+    try { setData(await examinations.kjseaAnalysis(Number(year))) }
+    catch (err) { setError(friendlyApiError(err, 'load KJSEA analysis')) }
+    finally { setBusy(false) }
+  }, [year])
+  useEffect(() => { void load() }, [load])
+
+  const streams = data?.stream_analysis.map(item => item.group) ?? []
+  const rows = (data?.leaderboard ?? []).filter(item =>
+    (gender === 'All' || item.gender === gender) &&
+    (stream === 'All' || item.stream === stream)
+  )
+  const total = rows.reduce((sum, row) => sum + row.total_points, 0)
+  const mean = rows.length ? (total / rows.length).toFixed(2) : '—'
+  const points = (value: number | null) => value == null ? '—' : value.toLocaleString()
+
+  return <section className="section">
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+      <div><h2 className="section__title">KJSEA Performance Analysis</h2><p style={{ color: 'var(--color-ink-muted)', fontSize: '.875rem' }}>Ordinal KJSEA points; higher total points rank first. These are not percentages.</p></div>
+      <button className="button button--secondary button--sm" onClick={() => window.print()}>Print analysis</button>
+    </div>
+    {error && <Alert tone="error">{error}</Alert>}
+    <div className="form form--grid" style={{ marginBottom: 'var(--space-3)' }}>
+      <label className="field"><span className="field__label">Assessment year</span><input className="input" type="number" min="2000" max="2100" value={year} onChange={event => setYear(event.target.value)} /></label>
+      <label className="field"><span className="field__label">Gender</span><select className="input" value={gender} onChange={event => setGender(event.target.value)}><option>All</option><option>Female</option><option>Male</option><option>Not recorded</option></select></label>
+      <label className="field"><span className="field__label">Stream</span><select className="input" value={stream} onChange={event => setStream(event.target.value)}><option>All</option>{streams.map(item => <option key={item}>{item}</option>)}</select></label>
+    </div>
+    {busy ? <p>Loading analysis…</p> : data && <>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))', gap: 'var(--space-2)', marginBottom: 'var(--space-4)' }}>
+        <div className="card" style={{ padding: 'var(--space-3)' }}><small>Filtered learners</small><h3>{rows.length}</h3></div>
+        <div className="card" style={{ padding: 'var(--space-3)' }}><small>Average total points</small><h3>{mean}</h3></div>
+        <div className="card" style={{ padding: 'var(--space-3)' }}><small>Highest points</small><h3>{points(rows.length ? Math.max(...rows.map(row => row.total_points)) : null)}</h3></div>
+        <div className="card" style={{ padding: 'var(--space-3)' }}><small>Lowest points</small><h3>{points(rows.length ? Math.min(...rows.map(row => row.total_points)) : null)}</h3></div>
+      </div>
+      <h3>Gender-wise analysis</h3>
+      <div style={{ overflowX: 'auto', marginBottom: 'var(--space-4)' }}><table style={{ width: '100%' }}><thead><tr><th>Gender</th><th>Learners</th><th>Average points</th><th>Highest</th><th>Lowest</th></tr></thead><tbody>{data.gender_analysis.map(item => <tr key={item.group}><td>{item.group}</td><td>{item.learners}</td><td>{points(item.average_points)}</td><td>{points(item.highest_points)}</td><td>{points(item.lowest_points)}</td></tr>)}</tbody></table></div>
+      <h3>Stream-wise analysis</h3>
+      <div style={{ overflowX: 'auto', marginBottom: 'var(--space-4)' }}><table style={{ width: '100%' }}><thead><tr><th>Stream</th><th>Learners</th><th>Average points</th><th>Highest</th><th>Lowest</th></tr></thead><tbody>{data.stream_analysis.map(item => <tr key={item.group}><td>{item.group}</td><td>{item.learners}</td><td>{points(item.average_points)}</td><td>{points(item.highest_points)}</td><td>{points(item.lowest_points)}</td></tr>)}</tbody></table></div>
+      <h3>Ranked learner list — highest to lowest</h3>
+      <div style={{ overflowX: 'auto' }}><table style={{ width: '100%' }}><thead><tr><th>Rank</th><th>Assessment no.</th><th>Learner</th><th>Gender</th><th>Stream</th><th>Total points</th><th>Original position</th></tr></thead><tbody>{rows.map((item,index) => <tr key={item.assessment_number}><td>{index + 1}</td><td>{item.assessment_number}</td><td>{item.learner_name}</td><td>{item.gender}</td><td>{item.stream}</td><td><strong>{item.total_points}</strong></td><td>{item.position ?? '—'}</td></tr>)}</tbody></table></div>
+      {!rows.length && <p>No learners match the selected filters.</p>}
+    </>}
+  </section>
+}
+
 function ReportCard({ result, exam, onClose }: { result: StudentResult; exam: Examination; onClose: () => void }) { return <div className="card section" style={{ marginTop: 'var(--space-4)' }}><div style={{ display: 'flex', justifyContent: 'space-between' }}><h3>Report Card</h3><button className="button button--ghost button--sm" onClick={onClose}>Close</button></div><p><strong>{result.student_name}</strong> · {result.admission_number}</p><p>{exam.name} · Position {result.position ?? '—'} · Average {result.average}% · Band {result.band ?? '—'}</p><table style={{ width: '100%' }}><thead><tr><th>Subject</th><th>Score</th><th>%</th><th>Grade/Band</th></tr></thead><tbody>{result.subject_scores.map(subject => <tr key={subject.subject_id}><td>{subject.subject_id}</td><td>{subject.score}</td><td>{subject.percentage ?? '—'}</td><td>{subject.grade ?? subject.band ?? '—'}</td></tr>)}</tbody></table><button className="button button--primary button--sm" onClick={() => window.print()}>Print report card</button></div> }
 function NewSeriesForm({ onCreated, onCancel }: { onCreated: () => void; onCancel: () => void }) {
   const [name, setName] = useState('')

@@ -5,7 +5,7 @@ from io import StringIO
 import csv
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, status
 from pydantic import BaseModel, Field
-from sqlalchemy import delete as sa_delete
+from sqlalchemy import delete as sa_delete, text
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.modules.platform.tenancy import Principal, require_role
@@ -18,6 +18,77 @@ from .grading import compute_grade
 from .results import build_results, resolve_student_education_level
 
 router = APIRouter()
+
+@router.get("/kjsea/analysis", response_model=dict)
+def kjsea_analysis(
+    assessment_year: int = Query(default=2026, ge=2000, le=2100),
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(require_role("viewer", "teacher", "admin")),
+):
+    """Return school-scoped KJSEA summaries and a highest-to-lowest leaderboard.
+
+    KJSEA levels are ordinal achievement levels, not percentages. The analysis
+    therefore ranks by total_points and never computes percentage averages.
+    """
+    rows = db.execute(text("""
+        SELECT r.assessment_number, r.class_code, r.position, r.gender,
+               r.learning_area_levels, r.total_points, r.placement_school,
+               r.placement_category, s.first_name, s.middle_name, s.last_name
+        FROM kjsea_assessment_results r
+        JOIN students_v2 s ON s.id = r.student_id AND s.school_id = r.school_id
+        WHERE r.school_id = :school_id AND r.assessment_year = :assessment_year
+        ORDER BY r.total_points DESC, r.position ASC NULLS LAST,
+                 s.last_name ASC, s.first_name ASC
+    """), {"school_id": principal.school_id, "assessment_year": assessment_year}).mappings().all()
+
+    learners = []
+    stream_stats = {}
+    gender_stats = {}
+    for index, row in enumerate(rows, start=1):
+        gender_code = row["gender"]
+        gender = {"F": "Female", "M": "Male", "Female": "Female", "Male": "Male"}.get(gender_code, "Not recorded")
+        stream = row["class_code"] or "Not recorded"
+        name = " ".join(part for part in (
+            row["first_name"], row["middle_name"], row["last_name"]
+        ) if part)
+        learner = {
+            "rank": index,
+            "assessment_number": row["assessment_number"],
+            "learner_name": name,
+            "gender": gender,
+            "stream": stream,
+            "position": row["position"],
+            "total_points": row["total_points"],
+            "learning_area_levels": row["learning_area_levels"] or {},
+            "placement_school": row["placement_school"],
+            "placement_category": row["placement_category"],
+        }
+        learners.append(learner)
+        for key, label in ((gender_stats, gender), (stream_stats, stream)):
+            stat = key.setdefault(label, {"learners": 0, "total_points": 0, "highest_points": None, "lowest_points": None})
+            points = int(row["total_points"] or 0)
+            stat["learners"] += 1
+            stat["total_points"] += points
+            stat["highest_points"] = points if stat["highest_points"] is None else max(stat["highest_points"], points)
+            stat["lowest_points"] = points if stat["lowest_points"] is None else min(stat["lowest_points"], points)
+
+    def finish(stats):
+        return [
+            {"group": label, **values,
+             "average_points": round(values["total_points"] / values["learners"], 2) if values["learners"] else None}
+            for label, values in sorted(stats.items())
+        ]
+
+    return {
+        "assessment_year": assessment_year,
+        "cohort_size": len(learners),
+        "overall_highest_points": learners[0]["total_points"] if learners else None,
+        "overall_lowest_points": learners[-1]["total_points"] if learners else None,
+        "gender_analysis": finish(gender_stats),
+        "stream_analysis": finish(stream_stats),
+        "leaderboard": learners,
+    }
+
 
 class ExamSubjectAssignment(BaseModel):
     subject_id: int
