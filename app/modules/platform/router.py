@@ -223,7 +223,7 @@ def session(
         ]
 
     enabled_modules = sorted(DEFAULT_ENABLED_MODULES)
-    active_school_id = (
+    active_school_id = identity.primary_school_id if identity.is_super_admin else (
         db.query(TtMembership.school_id)
         .filter(
             TtMembership.user_id == identity.user_id,
