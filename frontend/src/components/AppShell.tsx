@@ -244,6 +244,25 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Logo size={32} tone="dark" />
             <button type="button" className="icon-button" onClick={() => { setDrawerOpen(false); menuButtonRef.current?.focus() }} aria-label="Close navigation menu"><CloseIcon /></button>
           </div>
+          {isSuperAdmin && platformSession?.schools?.length ? (
+            <div className="sidebar__school-switch" style={{ padding: '12px 16px', borderBottom: '1px solid var(--border, #e5e7eb)' }}>
+              <label style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13, fontWeight: 600 }}>
+                <span>School workspace</span>
+                <select
+                  aria-label="Select school workspace"
+                  className="input input--select"
+                  style={{ width: '100%', maxWidth: '100%' }}
+                  value={typeof window !== 'undefined' ? (window.localStorage.getItem('phikila.active-school-id') || String(platformSession.schools[0].id)) : String(platformSession.schools[0].id)}
+                  onChange={event => {
+                    window.localStorage.setItem('phikila.active-school-id', event.target.value)
+                    window.location.reload()
+                  }}
+                >
+                  {platformSession.schools.map(school => <option key={school.id} value={school.id}>{school.name}</option>)}
+                </select>
+              </label>
+            </div>
+          ) : null}
           {navigation}
           {accountBlock}
         </aside>
