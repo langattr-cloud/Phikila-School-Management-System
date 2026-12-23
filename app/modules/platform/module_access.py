@@ -43,6 +43,8 @@ def require_school_module(module: str) -> Callable:
         raise ValueError(f"Unknown school module: {module}")
 
     def dependency(principal=Depends(resolve_principal), db: Session = Depends(get_db)):
+        if principal.role == "super_admin":
+            return principal
         if not module_enabled(db, principal.school_id, module):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
