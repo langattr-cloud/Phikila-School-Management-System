@@ -15,7 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -34,6 +34,7 @@ class Identity:
     is_super_admin: bool
     # school_id -> role, from active membership rows.
     memberships: dict[int, str] = field(default_factory=dict)
+    preferred_school_id: int | None = None
 
     @property
     def school_ids(self) -> list[int]:
@@ -42,7 +43,7 @@ class Identity:
     @property
     def primary_school_id(self) -> int | None:
         ids = self.school_ids
-        return ids[0] if ids else None
+        return self.preferred_school_id if self.preferred_school_id in self.memberships else (ids[0] if ids else None)
 
     def role_in(self, school_id: int) -> str | None:
         return self.memberships.get(school_id)
@@ -66,6 +67,7 @@ class Identity:
 
 
 def resolve_identity(
+    request: Request,
     claims: dict[str, Any] = Depends(get_supabase_claims),
     db: Session = Depends(get_db),
 ) -> Identity:
@@ -90,12 +92,29 @@ def resolve_identity(
             TtMembership.is_active.is_(True),
         )
     }
+    preferred_school_id = None
+    if admin_row is not None:
+        # Give the super admin a virtual super_admin role in every tenant.
+        # These are in-memory permissions, not persisted membership grants.
+        memberships = {
+            school.id: "super_admin"
+            for school in db.query(TtSchool).filter(TtSchool.status == "active").all()
+        }
+        requested_school = request.headers.get("X-School-ID")
+        if requested_school:
+            try:
+                preferred_school_id = int(requested_school)
+            except ValueError:
+                raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid school selection.")
+            if preferred_school_id not in memberships:
+                raise HTTPException(status.HTTP_403_FORBIDDEN, "The selected school is unavailable.")
 
     return Identity(
         user_id=user_id,
         email=claims.get("email"),
         is_super_admin=admin_row is not None,
         memberships=memberships,
+        preferred_school_id=preferred_school_id,
     )
 
 
