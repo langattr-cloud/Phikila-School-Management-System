@@ -206,7 +206,7 @@ def session(
     if identity.is_super_admin:
         # Platform administrators need one account that can enter every
         # school. Do not manufacture tenant membership rows for this purpose.
-        rows = db.query(TtSchool).order_by(TtSchool.name).all()
+        rows = db.query(TtSchool).order_by(TtSchool.id).all()
         schools = [
             {"id": s.id, "name": s.name, "role": "super_admin"}
             for s in rows
