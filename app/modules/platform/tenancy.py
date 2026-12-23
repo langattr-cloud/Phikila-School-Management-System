@@ -3,11 +3,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Callable
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy import Boolean, Column, DateTime, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Session
 from app.core.database import Base, get_db
 from app.modules.authentication.supabase import get_supabase_claims
+from app.modules.platform.models import TtPlatformAdmin
 
 ROLE_ORDER = ["viewer", "student", "teacher", "scheduler", "examination_officer", "admin", "headteacher", "super_admin"]
 
@@ -50,24 +51,74 @@ class Principal:
         except ValueError:
             return False
 
-def resolve_principal(claims: dict[str, Any] = Depends(get_supabase_claims), db: Session = Depends(get_db)) -> Principal:
+def resolve_principal(
+    request: Request,
+    claims: dict[str, Any] = Depends(get_supabase_claims),
+    db: Session = Depends(get_db),
+) -> Principal:
+    """Resolve school context; platform admins may switch to any tenant."""
     user_id = claims.get("sub")
     if not user_id:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid access token.")
     email = claims.get("email")
-    membership = db.query(TtMembership).filter(TtMembership.user_id == user_id, TtMembership.is_active.is_(True)).order_by(TtMembership.id).first()
-    if membership is None:
+    platform_admin = db.query(TtPlatformAdmin.id).filter(
+        TtPlatformAdmin.user_id == user_id,
+        TtPlatformAdmin.is_active.is_(True),
+    ).first() is not None
+    requested = request.headers.get("X-School-ID")
+
+    if platform_admin:
+        query = db.query(TtSchool)
+        if requested:
+            try:
+                query = query.filter(TtSchool.id == int(requested))
+            except ValueError:
+                raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid school selection.")
+        else:
+            query = query.order_by(TtSchool.id)
+        school = query.first()
+        if school is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "The selected school does not exist.")
+        return Principal(user_id=user_id, email=email, school_id=school.id, role="super_admin")
+
+    memberships = db.query(TtMembership).filter(
+        TtMembership.user_id == user_id,
+        TtMembership.is_active.is_(True),
+    ).order_by(TtMembership.id).all()
+    if not memberships:
         if db.query(TtMembership.id).first() is not None:
             raise HTTPException(status.HTTP_403_FORBIDDEN, "Your account is not linked to a school yet. Ask an administrator for access.")
         school = TtSchool(name="My School", slug="my-school")
         db.add(school); db.flush()
         membership = TtMembership(user_id=user_id, school_id=school.id, role="admin", email=email)
         db.add(membership); db.commit(); db.refresh(membership)
+    else:
+        membership = memberships[0]
+        if requested:
+            try:
+                requested_id = int(requested)
+            except ValueError:
+                raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid school selection.")
+            membership = next((row for row in memberships if row.school_id == requested_id), None)
+            if membership is None:
+                raise HTTPException(status.HTTP_403_FORBIDDEN, "You do not have access to the selected school.")
+
     class_teacher_class_id = None
     if membership.teacher_id is not None:
         from app.modules.academics.models import SchoolClass
-        class_teacher_class_id = db.query(SchoolClass.id).filter(SchoolClass.school_id == membership.school_id, SchoolClass.class_teacher_id == membership.teacher_id).order_by(SchoolClass.id).scalar()
-    return Principal(user_id=user_id, email=email or membership.email, school_id=membership.school_id, role=membership.role, teacher_id=membership.teacher_id, class_id=membership.class_id, class_teacher_class_id=class_teacher_class_id)
+        class_teacher_class_id = db.query(SchoolClass.id).filter(
+            SchoolClass.school_id == membership.school_id,
+            SchoolClass.class_teacher_id == membership.teacher_id,
+        ).order_by(SchoolClass.id).scalar()
+    return Principal(
+        user_id=user_id,
+        email=email or membership.email,
+        school_id=membership.school_id,
+        role=membership.role,
+        teacher_id=membership.teacher_id,
+        class_id=membership.class_id,
+        class_teacher_class_id=class_teacher_class_id,
+    )
 
 def require_role(*roles: str) -> Callable[[Principal], Principal]:
     minimum = min(roles, key=lambda role: ROLE_ORDER.index(role))
