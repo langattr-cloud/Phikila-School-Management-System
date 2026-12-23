@@ -203,7 +203,15 @@ def session(
             identity.memberships[granted_school.id] = granted_role
 
     schools = []
-    if identity.memberships:
+    if identity.is_super_admin:
+        # Platform administrators need one account that can enter every
+        # school. Do not manufacture tenant membership rows for this purpose.
+        rows = db.query(TtSchool).order_by(TtSchool.name).all()
+        schools = [
+            {"id": s.id, "name": s.name, "role": "super_admin"}
+            for s in rows
+        ]
+    elif identity.memberships:
         rows = (
             db.query(TtSchool)
             .filter(TtSchool.id.in_(list(identity.memberships)))
