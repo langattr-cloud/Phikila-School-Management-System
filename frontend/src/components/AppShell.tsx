@@ -211,6 +211,23 @@ export function AppShell({ children }: { children: ReactNode }) {
             <MenuIcon />
           </button>
           <span className="topbar__title"><LogoMark size={26} /><span>Phikila</span></span>
+          {isSuperAdmin && platformSession?.schools?.length ? (
+            <label className="topbar__school-switch" style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 12, fontSize: 13 }}>
+              <span>School workspace</span>
+              <select
+                aria-label="Select school workspace"
+                className="input input--select"
+                style={{ maxWidth: 240 }}
+                value={typeof window !== 'undefined' ? (window.localStorage.getItem('phikila.active-school-id') || String(platformSession.schools[0].id)) : String(platformSession.schools[0].id)}
+                onChange={event => {
+                  window.localStorage.setItem('phikila.active-school-id', event.target.value)
+                  window.location.reload()
+                }}
+              >
+                {platformSession.schools.map(school => <option key={school.id} value={school.id}>{school.name}</option>)}
+              </select>
+            </label>
+          ) : null}
           {pathname === '/students' && <><button type="button" className="button button--secondary button--sm" onClick={exportStudents}>Export Students</button><Link className="button button--secondary button--sm" to="/students/import">Import Students</Link></>}
           {offline && <span className="topbar__offline" role="status">Offline</span>}
           <button type="button" className="icon-button topbar__theme" onClick={() => setTheme(x => x === 'light' ? 'dark' : 'light')} aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}>
