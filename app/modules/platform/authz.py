@@ -5,10 +5,9 @@ Design rules enforced here:
 * Nothing about identity or authority is ever read from the request body,
   query string or headers other than the verified Supabase bearer token.
 * Super-admin status is the presence of an active ``tt_platform_admins`` row.
-* School access is always scoped by an active ``tt_memberships`` row. Being a
-  platform admin does not, by itself, grant access to every school.
-* Within a school where the caller has an active membership, a super admin
-  bypasses the normal school-role minimum and has full school-module access.
+* Platform super admins may access every school without separate school
+  memberships. Ordinary users remain scoped to active membership rows.
+* Within any school, a super admin has full school-module authority.
 """
 
 from __future__ import annotations
@@ -49,13 +48,13 @@ class Identity:
         return self.memberships.get(school_id)
 
     def can_access_school(self, school_id: int) -> bool:
-        """Access is tenant-scoped; Super Admin does not bypass membership."""
-        return school_id in self.memberships
+        """Platform admins can enter any school; other users need membership."""
+        return self.is_super_admin or school_id in self.memberships
 
     def has_school_role(self, school_id: int, minimum: str) -> bool:
-        # Super Admin has full authority, but only after can_access_school()
-        # has established an active membership in this specific school.
-        if self.is_super_admin and school_id in self.memberships:
+        # Platform authority is global and does not require a duplicate
+        # membership row in every tenant.
+        if self.is_super_admin:
             return True
         role = self.memberships.get(school_id)
         if role is None:
