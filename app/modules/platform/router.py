@@ -222,6 +222,7 @@ def session(
             TtMembership.is_active.is_(True),
         )
         .order_by(TtMembership.id)
+        .limit(1)
         .scalar()
     )
     if active_school_id is not None:
