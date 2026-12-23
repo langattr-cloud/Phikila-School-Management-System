@@ -98,7 +98,7 @@ def resolve_identity(
         # These are in-memory permissions, not persisted membership grants.
         memberships = {
             school.id: "super_admin"
-            for school in db.query(TtSchool).filter(TtSchool.status == "active").all()
+            for school in db.query(TtSchool).all()
         }
         requested_school = request.headers.get("X-School-ID")
         if requested_school:
