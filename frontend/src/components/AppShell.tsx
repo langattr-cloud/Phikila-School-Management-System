@@ -53,8 +53,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { session: platformSession } = usePlatformSession()
   const isSuperAdmin = platformSession?.is_super_admin ?? false
   useEffect(() => {
-    if (!isSuperAdmin) window.localStorage.removeItem('phikila.active-school-id')
-  }, [isSuperAdmin])
+    if (platformSession && !isSuperAdmin) window.localStorage.removeItem('phikila.active-school-id')
+  }, [platformSession, isSuperAdmin])
   const enabledModules = platformSession?.enabled_modules
   const moduleForPath = (to: string): string | null => {
     if (to.startsWith('/platform/')) return null
