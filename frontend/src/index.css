@@ -1072,6 +1072,56 @@ a {
   }
 }
 
+/* KJSEA analysis uses the full workspace width and a compact desktop navigation. */
+@media (min-width: 1024px) {
+  body.kjsea-wide-mode .app-shell__content {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding-left: clamp(16px, 2vw, 32px);
+    padding-right: clamp(16px, 2vw, 32px);
+  }
+
+  body.kjsea-wide-mode .sidebar--desktop {
+    width: 76px;
+    padding: var(--space-3) 10px;
+    align-items: center;
+  }
+
+  body.kjsea-wide-mode .sidebar__brand {
+    justify-content: center;
+    width: 100%;
+  }
+
+  body.kjsea-wide-mode .sidebar__group-label,
+  body.kjsea-wide-mode .sidebar__link-label,
+  body.kjsea-wide-mode .sidebar__account-profile > div,
+  body.kjsea-wide-mode .sidebar__account .button {
+    display: none;
+  }
+
+  body.kjsea-wide-mode .sidebar__group,
+  body.kjsea-wide-mode .sidebar__list,
+  body.kjsea-wide-mode .sidebar__account {
+    width: 100%;
+  }
+
+  body.kjsea-wide-mode .sidebar__link {
+    justify-content: center;
+    padding: 0.7rem 0.4rem;
+    border-left-width: 0;
+  }
+
+  body.kjsea-wide-mode .sidebar__account {
+    display: flex;
+    justify-content: center;
+  }
+
+  body.kjsea-wide-mode .sidebar__account-profile {
+    justify-content: center;
+  }
+}
+
 /* ==========================================================================
    Page furniture
    ========================================================================== */
