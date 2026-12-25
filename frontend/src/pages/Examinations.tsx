@@ -247,33 +247,79 @@ function KJSEAAnalysisTab() {
   )
   const total = rows.reduce((sum, row) => sum + row.total_points, 0)
   const mean = rows.length ? (total / rows.length).toFixed(2) : '—'
+  const highest = rows.length ? Math.max(...rows.map(row => row.total_points)) : null
+  const lowest = rows.length ? Math.min(...rows.map(row => row.total_points)) : null
   const points = (value: number | null) => value == null ? '—' : value.toLocaleString()
+  const sectionTitle: React.CSSProperties = { margin: '0 0 12px', color: '#173b83', fontSize: '1.2rem', fontWeight: 800 }
+  const tableStyle: React.CSSProperties = { width: '100%', borderCollapse: 'separate', borderSpacing: 0, minWidth: '650px' }
+  const headCell: React.CSSProperties = { background: '#2949a6', color: '#fff', padding: '12px 14px', textAlign: 'left', fontSize: '.82rem', whiteSpace: 'nowrap' }
+  const cell: React.CSSProperties = { padding: '11px 14px', borderBottom: '1px solid #e4eaf5', color: '#263653', fontSize: '.88rem' }
 
-  return <section className="section">
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
-      <div><h2 className="section__title">KJSEA Performance Analysis</h2><p style={{ color: 'var(--color-ink-muted)', fontSize: '.875rem' }}>Ordinal KJSEA points; higher total points rank first. These are not percentages.</p></div>
-      <button className="button button--secondary button--sm" onClick={() => window.print()}>Print analysis</button>
-    </div>
-    {error && <Alert tone="error">{error}</Alert>}
-    <div className="form form--grid" style={{ marginBottom: 'var(--space-3)' }}>
-      <label className="field"><span className="field__label">Assessment year</span><input className="input" type="number" min="2000" max="2100" value={year} onChange={event => setYear(event.target.value)} /></label>
-      <label className="field"><span className="field__label">Gender</span><select className="input" value={gender} onChange={event => setGender(event.target.value)}><option>All</option><option>Female</option><option>Male</option><option>Not recorded</option></select></label>
-      <label className="field"><span className="field__label">Stream</span><select className="input" value={stream} onChange={event => setStream(event.target.value)}><option>All</option>{streams.map(item => <option key={item}>{item}</option>)}</select></label>
-    </div>
-    {busy ? <p>Loading analysis…</p> : data && <>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))', gap: 'var(--space-2)', marginBottom: 'var(--space-4)' }}>
-        <div className="card" style={{ padding: 'var(--space-3)' }}><small>Filtered learners</small><h3>{rows.length}</h3></div>
-        <div className="card" style={{ padding: 'var(--space-3)' }}><small>Average total points</small><h3>{mean}</h3></div>
-        <div className="card" style={{ padding: 'var(--space-3)' }}><small>Highest points</small><h3>{points(rows.length ? Math.max(...rows.map(row => row.total_points)) : null)}</h3></div>
-        <div className="card" style={{ padding: 'var(--space-3)' }}><small>Lowest points</small><h3>{points(rows.length ? Math.min(...rows.map(row => row.total_points)) : null)}</h3></div>
+  return <section className="section" style={{ display: 'grid', gap: '18px' }}>
+    <div style={{ borderRadius: '18px', padding: '24px clamp(16px,3vw,32px)', color: '#fff', background: 'linear-gradient(120deg,#192b79 0%,#2458b7 52%,#0099a8 100%)', boxShadow: '0 10px 28px rgba(31,65,145,.2)', position: 'relative', overflow: 'hidden' }}>
+      <div style={{ position: 'absolute', right: '-35px', top: '-70px', width: '210px', height: '210px', borderRadius: '50%', background: 'rgba(255,255,255,.09)' }} />
+      <div style={{ position: 'absolute', right: '95px', bottom: '-100px', width: '180px', height: '180px', borderRadius: '50%', background: 'rgba(255,193,7,.16)' }} />
+      <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px' }}>
+        <div>
+          <div style={{ fontSize: '.72rem', fontWeight: 800, letterSpacing: '.16em', color: '#ffe08a', marginBottom: '7px' }}>SCHOOL PERFORMANCE DASHBOARD</div>
+          <h2 style={{ margin: 0, fontSize: 'clamp(1.45rem,3vw,2.15rem)', color: '#fff', fontWeight: 850 }}>KJSEA Performance Analysis</h2>
+          <p style={{ margin: '8px 0 0', color: '#e1edff', fontSize: '.9rem' }}>Grade 9 · Assessment year {year} · Ordinal points, not percentages</p>
+        </div>
+        <button className="button button--secondary button--sm" onClick={() => window.print()} style={{ background: '#fff', color: '#1e438f', borderColor: '#fff', fontWeight: 800 }}>Print analysis</button>
       </div>
-      <h3>Gender-wise analysis</h3>
-      <div style={{ overflowX: 'auto', marginBottom: 'var(--space-4)' }}><table style={{ width: '100%' }}><thead><tr><th>Gender</th><th>Learners</th><th>Average points</th><th>Highest</th><th>Lowest</th></tr></thead><tbody>{data.gender_analysis.map(item => <tr key={item.group}><td>{item.group}</td><td>{item.learners}</td><td>{points(item.average_points)}</td><td>{points(item.highest_points)}</td><td>{points(item.lowest_points)}</td></tr>)}</tbody></table></div>
-      <h3>Stream-wise analysis</h3>
-      <div style={{ overflowX: 'auto', marginBottom: 'var(--space-4)' }}><table style={{ width: '100%' }}><thead><tr><th>Stream</th><th>Learners</th><th>Average points</th><th>Highest</th><th>Lowest</th></tr></thead><tbody>{data.stream_analysis.map(item => <tr key={item.group}><td>{item.group}</td><td>{item.learners}</td><td>{points(item.average_points)}</td><td>{points(item.highest_points)}</td><td>{points(item.lowest_points)}</td></tr>)}</tbody></table></div>
-      <h3>Ranked learner list — highest to lowest</h3>
-      <div style={{ overflowX: 'auto' }}><table style={{ width: '100%' }}><thead><tr><th>Rank</th><th>Assessment no.</th><th>Learner</th><th>Gender</th><th>Stream</th><th>Total points</th><th>Original position</th></tr></thead><tbody>{rows.map((item,index) => <tr key={item.assessment_number}><td>{index + 1}</td><td>{item.assessment_number}</td><td>{item.learner_name}</td><td>{item.gender}</td><td>{item.stream}</td><td><strong>{item.total_points}</strong></td><td>{item.position ?? '—'}</td></tr>)}</tbody></table></div>
-      {!rows.length && <p>No learners match the selected filters.</p>}
+      <div style={{ height: '5px', borderRadius: '9px', background: 'linear-gradient(90deg,#ffd34e,#ff8a35,#42d6bd)', marginTop: '20px' }} />
+    </div>
+
+    {error && <Alert tone="error">{error}</Alert>}
+
+    <div className="card" style={{ padding: '16px', border: '1px solid #d9e5fa', background: 'linear-gradient(135deg,#f3f7ff,#fff 70%)' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(155px,1fr))', gap: '12px', alignItems: 'end' }}>
+        <label className="field"><span className="field__label" style={{ color: '#2949a6', fontWeight: 800 }}>Assessment year</span><input className="input" type="number" min="2000" max="2100" value={year} onChange={event => setYear(event.target.value)} /></label>
+        <label className="field"><span className="field__label" style={{ color: '#2949a6', fontWeight: 800 }}>Gender</span><select className="input" value={gender} onChange={event => setGender(event.target.value)}><option>All</option><option>Female</option><option>Male</option><option>Not recorded</option></select></label>
+        <label className="field"><span className="field__label" style={{ color: '#2949a6', fontWeight: 800 }}>Stream</span><select className="input" value={stream} onChange={event => setStream(event.target.value)}><option>All</option>{streams.map(item => <option key={item}>{item}</option>)}</select></label>
+        <button className="button button--primary" onClick={() => void load()} disabled={busy} style={{ background: 'linear-gradient(100deg,#2851ae,#087f9a)', border: 0 }}>{busy ? 'Refreshing…' : 'Refresh analysis'}</button>
+      </div>
+    </div>
+
+    {busy ? <div className="card" style={{ padding: '28px', textAlign: 'center', color: '#31559c' }}>Loading KJSEA analysis…</div> : data && <>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(155px,1fr))', gap: '12px' }}>
+        {([
+          { label: 'Learners', value: rows.length.toLocaleString(), bg: 'linear-gradient(135deg,#087fc4,#19b4d1)', hint: 'Matching filters' },
+          { label: 'Average points', value: mean, bg: 'linear-gradient(135deg,#07866f,#22b99a)', hint: 'Mean total points' },
+          { label: 'Highest points', value: points(highest), bg: 'linear-gradient(135deg,#df7917,#ffad36)', hint: 'Top score' },
+          { label: 'Lowest points', value: points(lowest), bg: 'linear-gradient(135deg,#7140a8,#a16bd0)', hint: 'Lowest score' },
+        ]).map(item => <div key={item.label} style={{ padding: '18px 16px', borderRadius: '16px', color: '#fff', background: item.bg, boxShadow: '0 7px 18px rgba(34,55,100,.13)' }}>
+          <div style={{ fontSize: '.8rem', fontWeight: 700, opacity: .92 }}>{item.label}</div>
+          <div style={{ fontSize: '2.15rem', lineHeight: 1.2, fontWeight: 900, margin: '7px 0' }}>{item.value}</div>
+          <div style={{ fontSize: '.75rem', opacity: .88 }}>{item.hint}</div>
+        </div>)}
+      </div>
+
+      <div className="card" style={{ padding: '16px', border: '1px solid #dbe6f5' }}>
+        <h3 style={sectionTitle}>Gender-wise analysis</h3>
+        <div style={{ overflowX: 'auto', borderRadius: '12px' }}><table style={tableStyle}><thead><tr>{['Gender','Learners','Average points','Highest','Lowest'].map(h => <th key={h} style={headCell}>{h}</th>)}</tr></thead>
+          <tbody>{data.gender_analysis.map((item,index) => <tr key={item.group} style={{ background: index % 2 ? '#fff5e9' : '#edf6ff' }}>
+            {[item.group,item.learners,points(item.average_points),points(item.highest_points),points(item.lowest_points)].map((value,i) => <td key={i} style={{ ...cell, fontWeight: i === 0 ? 800 : 500 }}>{value}</td>)}
+          </tr>)}</tbody></table></div>
+      </div>
+
+      <div className="card" style={{ padding: '16px', border: '1px solid #d7eee8' }}>
+        <h3 style={{ ...sectionTitle, color: '#087b69' }}>Stream-wise analysis</h3>
+        <div style={{ overflowX: 'auto', borderRadius: '12px' }}><table style={tableStyle}><thead><tr>{['Stream','Learners','Average points','Highest','Lowest'].map(h => <th key={h} style={{ ...headCell, background: '#087b69' }}>{h}</th>)}</tr></thead>
+          <tbody>{data.stream_analysis.map((item,index) => <tr key={item.group} style={{ background: ['#eaf7ff','#eaf9f0','#fff5e5','#f4edff'][index % 4] }}>
+            {[item.group,item.learners,points(item.average_points),points(item.highest_points),points(item.lowest_points)].map((value,i) => <td key={i} style={{ ...cell, fontWeight: i === 0 ? 800 : 500 }}>{value}</td>)}
+          </tr>)}</tbody></table></div>
+      </div>
+
+      <div className="card" style={{ padding: '16px', border: '1px solid #f2dfd1' }}>
+        <h3 style={{ ...sectionTitle, color: '#b44e20' }}>Ranked learner list — highest to lowest</h3>
+        <div style={{ overflowX: 'auto', borderRadius: '12px' }}><table style={{ ...tableStyle, minWidth: '920px' }}><thead><tr>{['Rank','Assessment no.','Learner','Gender','Stream','Total points','Original position'].map(h => <th key={h} style={{ ...headCell, background: '#bd5527' }}>{h}</th>)}</tr></thead>
+          <tbody>{rows.map((item,index) => <tr key={item.assessment_number} style={{ background: index % 2 ? '#fff8ed' : '#fff' }}>
+            <td style={cell}><span style={{ display: 'inline-flex', minWidth: '28px', justifyContent: 'center', padding: '4px 8px', borderRadius: '999px', color: '#fff', background: index < 3 ? '#e49a16' : '#5577b8', fontWeight: 850 }}>{index + 1}</span></td>
+            <td style={{ ...cell, whiteSpace: 'nowrap' }}>{item.assessment_number}</td><td style={{ ...cell, fontWeight: 750, whiteSpace: 'nowrap' }}>{item.learner_name}</td><td style={cell}>{item.gender}</td><td style={cell}>{item.stream}</td><td style={{ ...cell, fontWeight: 900, color: '#087b69' }}>{item.total_points}</td><td style={cell}>{item.position ?? '—'}</td>
+          </tr>)}</tbody></table></div>
+        {!rows.length && <p style={{ padding: '18px', textAlign: 'center', color: '#64748b' }}>No learners match the selected filters.</p>}
+      </div>
     </>}
   </section>
 }
