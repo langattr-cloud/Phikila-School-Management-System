@@ -321,13 +321,26 @@ function KJSEAAnalysisTab() {
       <span style={{ color: '#64748b', fontSize: '.82rem' }}>Only the selected report is displayed. All other report tables remain hidden.</span>
     </div>
 
-    {analysisView === 'learners' && <>
-      <div className="card" style={{ padding: '16px', border: '1px solid #d9e5fa', background: '#f5f8ff' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: '12px', alignItems: 'end' }}>
-          <label className="field"><span className="field__label">Search learner, assessment number or class</span><input className="input" value={learnerSearch} onChange={event => setLearnerSearch(event.target.value)} placeholder="Type to search…" /></label>
-          <button className="button button--secondary" onClick={() => window.print()}>Print table</button>
-        </div>
+    <div className="card kjsea-common-filters" style={{ padding: '10px 14px', border: '1px solid #d9e5fa', background: '#f5f8ff' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: '10px', alignItems: 'end' }}>
+        <label className="field"><span className="field__label">Assessment year</span><input className="input" type="number" min="2000" max="2100" value={year} onChange={event => setYear(event.target.value)} /></label>
+        <label className="field"><span className="field__label">Gender</span><select className="input" value={gender} onChange={event => setGender(event.target.value)}><option>All</option><option>Female</option><option>Male</option><option>Not recorded</option></select></label>
+        <label className="field"><span className="field__label">Stream</span><select className="input" value={stream} onChange={event => setStream(event.target.value)}><option>All</option>{streams.map(item => <option key={item}>{item}</option>)}</select></label>
+        {analysisView === 'learners' ? <label className="field"><span className="field__label">Search learner / assessment no.</span><input className="input" value={learnerSearch} onChange={event => setLearnerSearch(event.target.value)} placeholder="Search…" /></label> : <button className="button button--primary" onClick={() => void load()} disabled={busy}>{busy ? 'Refreshing…' : 'Refresh analysis'}</button>}
       </div>
+    </div>
+    {data && <div className="kjsea-summary-cards" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: '10px', width: '100%' }}>
+      {([
+        { label: 'Learners', value: rows.length.toLocaleString(), bg: 'linear-gradient(135deg,#087fc4,#19b4d1)', hint: 'Matching filters' },
+        { label: 'Average points', value: mean, bg: 'linear-gradient(135deg,#07866f,#22b99a)', hint: 'Mean total points' },
+        { label: 'Highest points', value: points(highest), bg: 'linear-gradient(135deg,#df7917,#ffad36)', hint: 'Top score' },
+        { label: 'Lowest points', value: points(lowest), bg: 'linear-gradient(135deg,#7140a8,#a16bd0)', hint: 'Lowest score' },
+      ]).map(item => <div key={item.label} style={{ padding: '12px 14px', borderRadius: '13px', color: '#fff', background: item.bg, boxShadow: '0 5px 14px rgba(34,55,100,.12)' }}>
+        <div style={{ fontSize: '.75rem', fontWeight: 700 }}>{item.label}</div><div style={{ fontSize: '1.8rem', lineHeight: 1.15, fontWeight: 900, margin: '4px 0' }}>{item.value}</div><div style={{ fontSize: '.7rem', opacity: .9 }}>{item.hint}</div>
+      </div>)}
+    </div>}
+
+    {analysisView === 'learners' && <>
       {busy ? <div className="card" style={{ padding: '28px', textAlign: 'center' }}>Loading learner results…</div> : data && <div className="card kjsea-results-table-card" style={{ display: analysisView === 'learners' ? undefined : 'none', padding: '12px', border: '1px solid #dbe6f5' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', padding: '8px 6px 14px' }}>
           <div><h3 style={{ margin: 0, color: '#173b83' }}>KJSEA ALL LEARNERS RESULTS — {year}</h3><div style={{ color: '#64748b', fontSize: '.85rem', marginTop: '4px' }}>Showing {tableRows.length} of {rows.length} learners · nine learning areas</div></div>
@@ -357,29 +370,7 @@ function KJSEAAnalysisTab() {
     </>}
 
     {analysisView !== 'learners' && <>
-    <div className="card" style={{ padding: '16px', border: '1px solid #d9e5fa', background: 'linear-gradient(135deg,#f3f7ff,#fff 70%)' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(155px,1fr))', gap: '12px', alignItems: 'end' }}>
-        <label className="field"><span className="field__label" style={{ color: '#2949a6', fontWeight: 800 }}>Assessment year</span><input className="input" type="number" min="2000" max="2100" value={year} onChange={event => setYear(event.target.value)} /></label>
-        <label className="field"><span className="field__label" style={{ color: '#2949a6', fontWeight: 800 }}>Gender</span><select className="input" value={gender} onChange={event => setGender(event.target.value)}><option>All</option><option>Female</option><option>Male</option><option>Not recorded</option></select></label>
-        <label className="field"><span className="field__label" style={{ color: '#2949a6', fontWeight: 800 }}>Stream</span><select className="input" value={stream} onChange={event => setStream(event.target.value)}><option>All</option>{streams.map(item => <option key={item}>{item}</option>)}</select></label>
-        <button className="button button--primary" onClick={() => void load()} disabled={busy} style={{ background: 'linear-gradient(100deg,#2851ae,#087f9a)', border: 0 }}>{busy ? 'Refreshing…' : 'Refresh analysis'}</button>
-      </div>
-    </div>
-
     {busy ? <div className="card" style={{ padding: '28px', textAlign: 'center', color: '#31559c' }}>Loading KJSEA analysis…</div> : data && <>
-      <div className="kjsea-summary-cards" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: '12px', width: '100%' }}>
-        {([
-          { label: 'Learners', value: rows.length.toLocaleString(), bg: 'linear-gradient(135deg,#087fc4,#19b4d1)', hint: 'Matching filters' },
-          { label: 'Average points', value: mean, bg: 'linear-gradient(135deg,#07866f,#22b99a)', hint: 'Mean total points' },
-          { label: 'Highest points', value: points(highest), bg: 'linear-gradient(135deg,#df7917,#ffad36)', hint: 'Top score' },
-          { label: 'Lowest points', value: points(lowest), bg: 'linear-gradient(135deg,#7140a8,#a16bd0)', hint: 'Lowest score' },
-        ]).map(item => <div key={item.label} style={{ padding: '18px 16px', borderRadius: '16px', color: '#fff', background: item.bg, boxShadow: '0 7px 18px rgba(34,55,100,.13)' }}>
-          <div style={{ fontSize: '.8rem', fontWeight: 700, opacity: .92 }}>{item.label}</div>
-          <div style={{ fontSize: '2.15rem', lineHeight: 1.2, fontWeight: 900, margin: '7px 0' }}>{item.value}</div>
-          <div style={{ fontSize: '.75rem', opacity: .88 }}>{item.hint}</div>
-        </div>)}
-      </div>
-
       <div className="card" style={{ display: analysisView === 'subject' ? undefined : 'none', padding: '16px', border: '1px solid #cfe2f7' }}>
         <h3 style={sectionTitle}>Subject mean analysis</h3>
         <p style={{ margin: '-4px 0 12px', color: '#64748b', fontSize: '.85rem' }}>Average learning-area points across {rows.length} learners in the current filters.</p>
