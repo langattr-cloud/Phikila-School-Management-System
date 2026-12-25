@@ -1112,6 +1112,43 @@ a {
   .kjsea-learners-grid th { position: static; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 
+/* Single-view KJSEA workspace: compact analytics and a continuously visible learner grid. */
+.kjsea-one-view { gap: 10px !important; }
+.kjsea-one-view > .card { padding: 12px !important; }
+.kjsea-one-view h3 { margin-bottom: 7px !important; font-size: 1rem !important; }
+.kjsea-one-view p { margin-bottom: 7px !important; }
+.kjsea-one-view .kjsea-results-table-card { order: 1; }
+.kjsea-one-view .kjsea-learners-grid { min-width: 1120px; font-size: .76rem; }
+.kjsea-one-view .kjsea-learners-grid th { padding: 8px 7px; }
+.kjsea-one-view .kjsea-learners-grid td { padding: 6px 7px; }
+.kjsea-one-view > div:first-child { padding: 14px 18px !important; }
+.kjsea-one-view > div:first-child h2 { font-size: 1.35rem !important; }
+.kjsea-one-view > div:first-child p { margin-top: 4px !important; }
+.kjsea-one-view .kjsea-results-table-card > div:first-child { padding: 4px 4px 8px !important; }
+.kjsea-one-view .kjsea-results-table-card > div:nth-child(2) { max-height: 52vh !important; }
+.kjsea-one-view .kjsea-results-table-card { overflow: hidden; }
+.kjsea-one-view .kjsea-results-table-card table { min-width: 1120px; }
+.kjsea-one-view .kjsea-results-table-card ~ .card { min-width: 0; }
+@media (min-width: 1024px) {
+  body.kjsea-wide-mode .app-shell__content { width: 100%; max-width: none; }
+  .kjsea-one-view { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .kjsea-one-view > div:first-child,
+  .kjsea-one-view > .card:nth-child(2),
+  .kjsea-one-view > .card:nth-child(3),
+  .kjsea-one-view > .card:nth-child(4),
+  .kjsea-one-view > .card:nth-child(5),
+  .kjsea-one-view > .card:nth-child(6) { grid-column: 1 / -1; }
+  .kjsea-one-view .kjsea-results-table-card { grid-column: 1 / -1; }
+}
+@media (max-width: 1023px) {
+  .kjsea-one-view .kjsea-results-table-card > div:nth-child(2) { max-height: 48vh !important; }
+}
+@media print {
+  .kjsea-one-view .kjsea-results-table-card > div:nth-child(2) { max-height: none !important; overflow: visible !important; }
+  .kjsea-one-view { display: block !important; }
+  .kjsea-one-view > * { margin-bottom: 8px !important; break-inside: avoid; }
+}
+
 /* KJSEA analysis uses the full workspace width and a compact desktop navigation. */
 @media (min-width: 1024px) {
   body.kjsea-wide-mode .app-shell__content {
