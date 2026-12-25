@@ -1072,6 +1072,46 @@ a {
   }
 }
 
+/* Dense spreadsheet-style KJSEA learner results. */
+.kjsea-learners-grid {
+  width: 100%;
+  min-width: 1180px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kjsea-learners-grid th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 11px 10px;
+  color: #fff;
+  background: #203f8e;
+  text-align: center;
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  border-bottom: 2px solid #f2b544;
+}
+.kjsea-learners-grid td {
+  padding: 9px 10px;
+  color: #263653;
+  text-align: center;
+  border-bottom: 1px solid #e3eaf4;
+}
+.kjsea-learners-grid tbody tr:nth-child(even) { background: #f2f7ff; }
+.kjsea-learners-grid tbody tr:hover { background: #fff4dc; }
+.kjsea-learners-grid .kjsea-pos { font-weight: 800; color: #234b9b; }
+.kjsea-learners-grid .kjsea-learner-name { text-align: left; font-weight: 750; min-width: 190px; }
+.kjsea-learners-grid .kjsea-score { font-weight: 700; color: #087b69; }
+.kjsea-learners-grid .kjsea-total { font-weight: 900; color: #fff; background: #087b69; }
+@media print {
+  .kjsea-results-table-card { overflow: visible !important; }
+  .kjsea-learners-grid { min-width: 0; font-size: 8pt; }
+  .kjsea-learners-grid th { position: static; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+
 /* KJSEA analysis uses the full workspace width and a compact desktop navigation. */
 @media (min-width: 1024px) {
   body.kjsea-wide-mode .app-shell__content {
