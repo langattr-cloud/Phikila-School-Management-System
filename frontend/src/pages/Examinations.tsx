@@ -232,6 +232,7 @@ function KJSEAAnalysisTab() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [learnerSearch, setLearnerSearch] = useState('')
+  const [expandedLearner, setExpandedLearner] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setBusy(true); setError(null)
