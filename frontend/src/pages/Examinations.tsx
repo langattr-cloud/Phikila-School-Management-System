@@ -32,6 +32,20 @@ export default function ExaminationsPage() {
   return <div>
     <PageHeader title="Examinations" description="Configure examinations, assign subjects to canonical school classes, enter marks, and review results." />
     {error && <Alert tone="error">{error}</Alert>}
+    <div className="card" style={{ padding: '12px 16px', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+      <label className="field" style={{ minWidth: '260px', flex: '1 1 260px' }}><span className="field__label" style={{ fontWeight: 800, color: '#2949a6' }}>Choose the report to display</span>
+        <select className="input" value={analysisView} onChange={event => setAnalysisView(event.target.value)}>
+          <option value="learners">All learners — nine learning areas</option>
+          <option value="subject">Subject mean analysis</option>
+          <option value="gender-subject">Boys versus girls — subject analysis</option>
+          <option value="stream-subject">Streams — subject mean analysis</option>
+          <option value="gender-summary">Gender-wise performance summary</option>
+          <option value="stream-summary">Stream-wise performance summary</option>
+          <option value="ranked">Ranked learner list</option>
+        </select>
+      </label>
+      <span style={{ color: '#64748b', fontSize: '.82rem' }}>Only the selected table is shown; use this selector to switch reports.</span>
+    </div>
     <div className="card" style={{ padding: 'var(--space-2)', marginBottom: 'var(--space-4)', display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
       {(['setup', 'marks', 'results', 'kjsea'] as Tab[]).map(item => <button key={item} className={`button button--sm ${tab === item ? 'button--primary' : 'button--secondary'}`} onClick={() => setTab(item)}>{item === 'setup' ? 'Examination Setup' : item === 'marks' ? 'Mark Entry' : item === 'results' ? 'Results & Report Cards' : 'KJSEA Analysis'}</button>)}
     </div>
@@ -232,6 +246,7 @@ function KJSEAAnalysisTab() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [learnerSearch, setLearnerSearch] = useState('')
+  const [analysisView, setAnalysisView] = useState('learners')
   const [expandedLearner, setExpandedLearner] = useState<string | null>(null)
 
   const load = useCallback(async () => {
@@ -313,7 +328,7 @@ function KJSEAAnalysisTab() {
           <button className="button button--secondary" onClick={() => window.print()}>Print table</button>
         </div>
       </div>
-      {busy ? <div className="card" style={{ padding: '28px', textAlign: 'center' }}>Loading learner results…</div> : data && <div className="card kjsea-results-table-card" style={{ padding: '12px', border: '1px solid #dbe6f5' }}>
+      {busy ? <div className="card" style={{ padding: '28px', textAlign: 'center' }}>Loading learner results…</div> : data && <div className="card kjsea-results-table-card" style={{ display: analysisView === 'learners' ? undefined : 'none', padding: '12px', border: '1px solid #dbe6f5' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', padding: '8px 6px 14px' }}>
           <div><h3 style={{ margin: 0, color: '#173b83' }}>KJSEA ALL LEARNERS RESULTS — {year}</h3><div style={{ color: '#64748b', fontSize: '.85rem', marginTop: '4px' }}>Showing {tableRows.length} of {rows.length} learners · nine learning areas</div></div>
           <button className="button button--secondary button--sm" onClick={() => { setLearnerSearch(''); setGender('All'); setStream('All') }}>Clear filters</button>
@@ -365,7 +380,7 @@ function KJSEAAnalysisTab() {
         </div>)}
       </div>
 
-      <div className="card" style={{ padding: '16px', border: '1px solid #cfe2f7' }}>
+      <div className="card" style={{ display: analysisView === 'subject' ? undefined : 'none', padding: '16px', border: '1px solid #cfe2f7' }}>
         <h3 style={sectionTitle}>Subject mean analysis</h3>
         <p style={{ margin: '-4px 0 12px', color: '#64748b', fontSize: '.85rem' }}>Average learning-area points across {rows.length} learners in the current filters.</p>
         <div style={{ overflowX: 'auto' }}><table style={tableStyle}><thead><tr>{['Learning area','Learners with result','Mean points'].map(h => <th key={h} style={headCell}>{h}</th>)}</tr></thead>
@@ -380,7 +395,7 @@ function KJSEAAnalysisTab() {
           })}</tbody></table></div>
       </div>
 
-      <div className="card" style={{ padding: '16px', border: '1px solid #f0d9e5' }}>
+      <div className="card" style={{ display: analysisView === 'gender-subject' ? undefined : 'none', padding: '16px', border: '1px solid #f0d9e5' }}>
         <h3 style={{ ...sectionTitle, color: '#9b356b' }}>Boys versus girls — subject analysis</h3>
         <p style={{ margin: '-4px 0 12px', color: '#64748b', fontSize: '.85rem' }}>Compares mean learning-area points for boys and girls. Difference is boys' mean minus girls' mean.</p>
         <div style={{ overflowX: 'auto' }}><table style={tableStyle}><thead><tr>{['Learning area',`Boys mean (n=${boys.length})`,`Girls mean (n=${girls.length})`,'Difference'].map(h => <th key={h} style={{ ...headCell, background: '#923d78' }}>{h}</th>)}</tr></thead>
@@ -397,7 +412,7 @@ function KJSEAAnalysisTab() {
           })}</tbody></table></div>
       </div>
 
-      <div className="card" style={{ padding: '16px', border: '1px solid #d5eee4' }}>
+      <div className="card" style={{ display: analysisView === 'stream-subject' ? undefined : 'none', padding: '16px', border: '1px solid #d5eee4' }}>
         <h3 style={{ ...sectionTitle, color: '#087b69' }}>Streams — subject mean analysis</h3>
         <p style={{ margin: '-4px 0 12px', color: '#64748b', fontSize: '.85rem' }}>Mean points in each learning area for every class/stream.</p>
         <div style={{ overflowX: 'auto' }}><table style={{ ...tableStyle, minWidth: '1050px' }}><thead><tr>{['Class / Stream', 'Learners', ...learningAreas.map(area => area.code)].map(h => <th key={h} style={{ ...headCell, background: '#087b69', textAlign: 'center' }}>{h}</th>)}</tr></thead>
@@ -415,7 +430,7 @@ function KJSEAAnalysisTab() {
         {!streamGroups.length && <p style={{ color: '#64748b' }}>No stream data available.</p>}
       </div>
 
-      <div className="card" style={{ padding: '16px', border: '1px solid #dbe6f5' }}>
+      <div className="card" style={{ display: analysisView === 'gender-summary' ? undefined : 'none', padding: '16px', border: '1px solid #dbe6f5' }}>
         <h3 style={sectionTitle}>Gender-wise analysis</h3>
         <div style={{ overflowX: 'auto', borderRadius: '12px' }}><table style={tableStyle}><thead><tr>{['Gender','Learners','Average points','Highest','Lowest'].map(h => <th key={h} style={headCell}>{h}</th>)}</tr></thead>
           <tbody>{data.gender_analysis.map((item,index) => <tr key={item.group} style={{ background: index % 2 ? '#fff5e9' : '#edf6ff' }}>
@@ -423,7 +438,7 @@ function KJSEAAnalysisTab() {
           </tr>)}</tbody></table></div>
       </div>
 
-      <div className="card" style={{ padding: '16px', border: '1px solid #d7eee8' }}>
+      <div className="card" style={{ display: analysisView === 'stream-summary' ? undefined : 'none', padding: '16px', border: '1px solid #d7eee8' }}>
         <h3 style={{ ...sectionTitle, color: '#087b69' }}>Stream-wise analysis</h3>
         <div style={{ overflowX: 'auto', borderRadius: '12px' }}><table style={tableStyle}><thead><tr>{['Stream','Learners','Average points','Highest','Lowest'].map(h => <th key={h} style={{ ...headCell, background: '#087b69' }}>{h}</th>)}</tr></thead>
           <tbody>{data.stream_analysis.map((item,index) => <tr key={item.group} style={{ background: ['#eaf7ff','#eaf9f0','#fff5e5','#f4edff'][index % 4] }}>
@@ -431,7 +446,7 @@ function KJSEAAnalysisTab() {
           </tr>)}</tbody></table></div>
       </div>
 
-      <div className="card" style={{ padding: '16px', border: '1px solid #f2dfd1' }}>
+      <div className="card" style={{ display: analysisView === 'ranked' ? undefined : 'none', padding: '16px', border: '1px solid #f2dfd1' }}>
         <h3 style={{ ...sectionTitle, color: '#b44e20' }}>Ranked learner list — highest to lowest</h3>
         <div style={{ overflowX: 'auto', borderRadius: '12px' }}><table style={{ ...tableStyle, minWidth: '1020px' }}><thead><tr>{['Rank','Assessment no.','Learner','Gender','Stream','Total points','Original position','Learning-area results'].map(h => <th key={h} style={{ ...headCell, background: '#bd5527' }}>{h}</th>)}</tr></thead>
           <tbody>{rows.map((item,index) => {
