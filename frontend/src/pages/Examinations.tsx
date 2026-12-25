@@ -273,6 +273,18 @@ function KJSEAAnalysisTab() {
     { code: 'PTS', label: 'Pre-technical Studies' },
   ] as const
 
+  const scoreFor = (item: typeof rows[number], code: string): number | null => {
+    const value = item.learning_area_levels?.[code] ?? item.learning_area_levels?.[code.toLowerCase()]
+    return typeof value === 'number' && Number.isFinite(value) ? value : null
+  }
+  const meanFor = (items: typeof rows, code: string) => {
+    const values = items.map(item => scoreFor(item, code)).filter((value): value is number => value !== null)
+    return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null
+  }
+  const boys = rows.filter(item => /^m/i.test(item.gender))
+  const girls = rows.filter(item => /^f/i.test(item.gender))
+  const streamGroups = [...new Set(rows.map(item => item.stream).filter(Boolean))].sort((a,b) => a.localeCompare(b))
+
   const tableRows = rows.filter(item => {
     const q = learnerSearch.trim().toLowerCase()
     return !q || item.learner_name.toLowerCase().includes(q) || item.assessment_number.toLowerCase().includes(q) || item.stream.toLowerCase().includes(q)
@@ -363,6 +375,56 @@ function KJSEAAnalysisTab() {
           <div style={{ fontSize: '2.15rem', lineHeight: 1.2, fontWeight: 900, margin: '7px 0' }}>{item.value}</div>
           <div style={{ fontSize: '.75rem', opacity: .88 }}>{item.hint}</div>
         </div>)}
+      </div>
+
+      <div className="card" style={{ padding: '16px', border: '1px solid #cfe2f7' }}>
+        <h3 style={sectionTitle}>Subject mean analysis</h3>
+        <p style={{ margin: '-4px 0 12px', color: '#64748b', fontSize: '.85rem' }}>Average learning-area points across {rows.length} learners in the current filters.</p>
+        <div style={{ overflowX: 'auto' }}><table style={tableStyle}><thead><tr>{['Learning area','Learners with result','Mean points'].map(h => <th key={h} style={headCell}>{h}</th>)}</tr></thead>
+          <tbody>{learningAreas.map((area,index) => {
+            const count = rows.filter(item => scoreFor(item, area.code) !== null).length
+            const average = meanFor(rows, area.code)
+            return <tr key={area.code} style={{ background: index % 2 ? '#f0f7ff' : '#fff' }}>
+              <td style={{ ...cell, fontWeight: 800 }}>{area.code} — {area.label}</td>
+              <td style={cell}>{count}</td>
+              <td style={{ ...cell, fontWeight: 900, color: '#087b69' }}>{average === null ? '—' : average.toFixed(2)}</td>
+            </tr>
+          })}</tbody></table></div>
+      </div>
+
+      <div className="card" style={{ padding: '16px', border: '1px solid #f0d9e5' }}>
+        <h3 style={{ ...sectionTitle, color: '#9b356b' }}>Boys versus girls — subject analysis</h3>
+        <p style={{ margin: '-4px 0 12px', color: '#64748b', fontSize: '.85rem' }}>Compares mean learning-area points for boys and girls. Difference is boys' mean minus girls' mean.</p>
+        <div style={{ overflowX: 'auto' }}><table style={tableStyle}><thead><tr>{['Learning area',`Boys mean (n=${boys.length})`,`Girls mean (n=${girls.length})`,'Difference'].map(h => <th key={h} style={{ ...headCell, background: '#923d78' }}>{h}</th>)}</tr></thead>
+          <tbody>{learningAreas.map((area,index) => {
+            const boyMean = meanFor(boys, area.code)
+            const girlMean = meanFor(girls, area.code)
+            const difference = boyMean !== null && girlMean !== null ? boyMean - girlMean : null
+            return <tr key={area.code} style={{ background: index % 2 ? '#fff4fa' : '#fff' }}>
+              <td style={{ ...cell, fontWeight: 800 }}>{area.code} — {area.label}</td>
+              <td style={{ ...cell, color: '#2361a5', fontWeight: 800 }}>{boyMean === null ? '—' : boyMean.toFixed(2)}</td>
+              <td style={{ ...cell, color: '#b04483', fontWeight: 800 }}>{girlMean === null ? '—' : girlMean.toFixed(2)}</td>
+              <td style={{ ...cell, fontWeight: 900, color: difference === null ? '#64748b' : difference > 0 ? '#087b69' : difference < 0 ? '#bd5527' : '#263653' }}>{difference === null ? '—' : `${difference > 0 ? '+' : ''}${difference.toFixed(2)}`}</td>
+            </tr>
+          })}</tbody></table></div>
+      </div>
+
+      <div className="card" style={{ padding: '16px', border: '1px solid #d5eee4' }}>
+        <h3 style={{ ...sectionTitle, color: '#087b69' }}>Streams — subject mean analysis</h3>
+        <p style={{ margin: '-4px 0 12px', color: '#64748b', fontSize: '.85rem' }}>Mean points in each learning area for every class/stream.</p>
+        <div style={{ overflowX: 'auto' }}><table style={{ ...tableStyle, minWidth: '1050px' }}><thead><tr>{['Class / Stream', 'Learners', ...learningAreas.map(area => area.code)].map(h => <th key={h} style={{ ...headCell, background: '#087b69', textAlign: 'center' }}>{h}</th>)}</tr></thead>
+          <tbody>{streamGroups.map((group,index) => {
+            const members = rows.filter(item => item.stream === group)
+            return <tr key={group} style={{ background: index % 2 ? '#effaf5' : '#fff' }}>
+              <td style={{ ...cell, fontWeight: 900, textAlign: 'left' }}>{group}</td>
+              <td style={{ ...cell, textAlign: 'center' }}>{members.length}</td>
+              {learningAreas.map(area => {
+                const average = meanFor(members, area.code)
+                return <td key={area.code} style={{ ...cell, textAlign: 'center', fontWeight: 800, color: average === null ? '#64748b' : '#087b69' }}>{average === null ? '—' : average.toFixed(2)}</td>
+              })}
+            </tr>
+          })}</tbody></table></div>
+        {!streamGroups.length && <p style={{ color: '#64748b' }}>No stream data available.</p>}
       </div>
 
       <div className="card" style={{ padding: '16px', border: '1px solid #dbe6f5' }}>
