@@ -30,6 +30,10 @@ def kjsea_analysis(
     KJSEA levels are ordinal achievement levels, not percentages. The analysis
     therefore ranks by total_points and never computes percentage averages.
     """
+    # Older KJSEA imports use the legacy school_info/students_v2 school ID.
+    # Resolve that ID from the active platform school's name only when the
+    # current tenant ID has no KJSEA rows. Never move or rewrite learner data.
+    result_school_id = principal.school_id
     rows = db.execute(text("""
         SELECT r.assessment_number, r.class_code, r.position, r.gender,
                r.learning_area_levels, r.total_points, r.placement_school,
@@ -39,7 +43,41 @@ def kjsea_analysis(
         WHERE r.school_id = :school_id AND r.assessment_year = :assessment_year
         ORDER BY r.total_points DESC, r.position ASC NULLS LAST,
                  s.last_name ASC, s.first_name ASC
-    """), {"school_id": principal.school_id, "assessment_year": assessment_year}).mappings().all()
+    """), {"school_id": result_school_id, "assessment_year": assessment_year}).mappings().all()
+
+    if not rows:
+        platform_school = db.execute(
+            text("SELECT name FROM tt_schools WHERE id = :school_id"),
+            {"school_id": principal.school_id},
+        ).mappings().first()
+        if platform_school and platform_school["name"]:
+            ignored = {"primary", "junior", "secondary", "basic", "b", "sch", "school"}
+            def school_key(value: str) -> str:
+                return "".join(
+                    token for token in "".join(
+                        char.lower() if char.isalnum() else " " for char in value
+                    ).split() if token not in ignored
+                )
+            platform_key = school_key(platform_school["name"])
+            legacy_schools = db.execute(
+                text("SELECT id, name FROM school_info WHERE name IS NOT NULL")
+            ).mappings().all()
+            matches = [
+                row for row in legacy_schools
+                if school_key(row["name"]) == platform_key and platform_key
+            ]
+            if len(matches) == 1:
+                result_school_id = matches[0]["id"]
+                rows = db.execute(text("""
+                    SELECT r.assessment_number, r.class_code, r.position, r.gender,
+                           r.learning_area_levels, r.total_points, r.placement_school,
+                           r.placement_category, s.first_name, s.middle_name, s.last_name
+                    FROM kjsea_assessment_results r
+                    JOIN students_v2 s ON s.id = r.student_id AND s.school_id = r.school_id
+                    WHERE r.school_id = :school_id AND r.assessment_year = :assessment_year
+                    ORDER BY r.total_points DESC, r.position ASC NULLS LAST,
+                             s.last_name ASC, s.first_name ASC
+                """), {"school_id": result_school_id, "assessment_year": assessment_year}).mappings().all()
 
     learners = []
     stream_stats = {}
