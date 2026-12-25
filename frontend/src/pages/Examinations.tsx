@@ -240,6 +240,10 @@ function KJSEAAnalysisTab() {
     finally { setBusy(false) }
   }, [year])
   useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    document.body.classList.add('kjsea-wide-mode')
+    return () => document.body.classList.remove('kjsea-wide-mode')
+  }, [])
 
   const streams = data?.stream_analysis.map(item => item.group) ?? []
   const rows = (data?.leaderboard ?? []).filter(item =>
