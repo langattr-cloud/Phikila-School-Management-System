@@ -97,6 +97,7 @@ export default function ExaminationDashboardPage() {
                 <WorkspaceLink icon={<UserIcon />} iconTone="gold" number="03" title="Teacher Assignments" description="Assign teachers and control marks-entry access." to="/examinations/marks-access" />
                 <WorkspaceLink icon={<PrintIcon />} iconTone="purple" number="04" title="Results & Report Cards" description="Review results, analyse performance and generate report cards." to="/examinations/report-card" />
                 <WorkspaceLink icon={<CheckIcon />} iconTone="emerald" number="05" title="Class Results" description="View class-level results and performance." to="/examinations/class-results" />
+                <WorkspaceLink icon={<SparkIcon />} iconTone="purple" number="06" title="KJSEA Analysis" description="Open the uploaded KJSEA learner results, rankings and stream analysis." to="/examinations/legacy-setup?tab=kjsea" />
               </div>
             </div>
           </section>
