@@ -32,20 +32,6 @@ export default function ExaminationsPage() {
   return <div>
     <PageHeader title="Examinations" description="Configure examinations, assign subjects to canonical school classes, enter marks, and review results." />
     {error && <Alert tone="error">{error}</Alert>}
-    <div className="card" style={{ padding: '12px 16px', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-      <label className="field" style={{ minWidth: '260px', flex: '1 1 260px' }}><span className="field__label" style={{ fontWeight: 800, color: '#2949a6' }}>Choose the report to display</span>
-        <select className="input" value={analysisView} onChange={event => setAnalysisView(event.target.value)}>
-          <option value="learners">All learners — nine learning areas</option>
-          <option value="subject">Subject mean analysis</option>
-          <option value="gender-subject">Boys versus girls — subject analysis</option>
-          <option value="stream-subject">Streams — subject mean analysis</option>
-          <option value="gender-summary">Gender-wise performance summary</option>
-          <option value="stream-summary">Stream-wise performance summary</option>
-          <option value="ranked">Ranked learner list</option>
-        </select>
-      </label>
-      <span style={{ color: '#64748b', fontSize: '.82rem' }}>Only the selected table is shown; use this selector to switch reports.</span>
-    </div>
     <div className="card" style={{ padding: 'var(--space-2)', marginBottom: 'var(--space-4)', display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
       {(['setup', 'marks', 'results', 'kjsea'] as Tab[]).map(item => <button key={item} className={`button button--sm ${tab === item ? 'button--primary' : 'button--secondary'}`} onClick={() => setTab(item)}>{item === 'setup' ? 'Examination Setup' : item === 'marks' ? 'Mark Entry' : item === 'results' ? 'Results & Report Cards' : 'KJSEA Analysis'}</button>)}
     </div>
@@ -320,8 +306,22 @@ function KJSEAAnalysisTab() {
     </div>
 
     {error && <Alert tone="error">{error}</Alert>}
+    <div className="card kjsea-report-selector" style={{ padding: '12px 16px', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', border: '1px solid #cbdaf4', background: '#f5f8ff' }}>
+      <label className="field" style={{ minWidth: '260px', flex: '1 1 260px' }}><span className="field__label" style={{ fontWeight: 800, color: '#2949a6' }}>SELECT ONE REPORT</span>
+        <select className="input" value={analysisView} onChange={event => setAnalysisView(event.target.value)}>
+          <option value="learners">All learners — nine learning areas</option>
+          <option value="subject">Subject mean analysis</option>
+          <option value="gender-subject">Boys versus girls — subject analysis</option>
+          <option value="stream-subject">Streams — subject mean analysis</option>
+          <option value="gender-summary">Gender-wise performance summary</option>
+          <option value="stream-summary">Stream-wise performance summary</option>
+          <option value="ranked">Ranked learner list</option>
+        </select>
+      </label>
+      <span style={{ color: '#64748b', fontSize: '.82rem' }}>Only the selected report is displayed. All other report tables remain hidden.</span>
+    </div>
 
-    {true && <>
+    {analysisView === 'learners' && <>
       <div className="card" style={{ padding: '16px', border: '1px solid #d9e5fa', background: '#f5f8ff' }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: '12px', alignItems: 'end' }}>
           <label className="field"><span className="field__label">Search learner, assessment number or class</span><input className="input" value={learnerSearch} onChange={event => setLearnerSearch(event.target.value)} placeholder="Type to search…" /></label>
@@ -356,7 +356,7 @@ function KJSEAAnalysisTab() {
       </div>}
     </>}
 
-    {true && <>
+    <>
     <div className="card" style={{ padding: '16px', border: '1px solid #d9e5fa', background: 'linear-gradient(135deg,#f3f7ff,#fff 70%)' }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(155px,1fr))', gap: '12px', alignItems: 'end' }}>
         <label className="field"><span className="field__label" style={{ color: '#2949a6', fontWeight: 800 }}>Assessment year</span><input className="input" type="number" min="2000" max="2100" value={year} onChange={event => setYear(event.target.value)} /></label>
