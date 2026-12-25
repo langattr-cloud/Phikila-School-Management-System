@@ -5974,3 +5974,26 @@ a {
     scroll-snap-align: start;
   }
 }
+
+
+/* KJSEA full-width learner table: fit all 15 columns on desktop without horizontal scrolling. */
+.kjsea-one-view .kjsea-summary-cards { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+.kjsea-one-view .kjsea-results-table-card > div:nth-child(2) { overflow-x: hidden !important; overflow-y: auto !important; max-height: 66vh !important; }
+.kjsea-one-view .kjsea-results-table-card table,
+.kjsea-one-view .kjsea-learners-grid { width: 100% !important; min-width: 0 !important; table-layout: fixed !important; white-space: normal !important; font-size: clamp(9px, .72vw, 11px) !important; }
+.kjsea-one-view .kjsea-learners-grid th { padding: 7px 3px !important; white-space: normal !important; line-height: 1.15; }
+.kjsea-one-view .kjsea-learners-grid td { padding: 6px 3px !important; overflow-wrap: anywhere; line-height: 1.2; }
+.kjsea-one-view .kjsea-learners-grid th:nth-child(1), .kjsea-one-view .kjsea-learners-grid td:nth-child(1) { width: 4%; }
+.kjsea-one-view .kjsea-learners-grid th:nth-child(2), .kjsea-one-view .kjsea-learners-grid td:nth-child(2) { width: 10%; }
+.kjsea-one-view .kjsea-learners-grid th:nth-child(3), .kjsea-one-view .kjsea-learners-grid td:nth-child(3) { width: 5%; }
+.kjsea-one-view .kjsea-learners-grid th:nth-child(4), .kjsea-one-view .kjsea-learners-grid td:nth-child(4) { width: 18%; }
+.kjsea-one-view .kjsea-learners-grid th:nth-child(5), .kjsea-one-view .kjsea-learners-grid td:nth-child(5) { width: 5%; }
+.kjsea-one-view .kjsea-learners-grid th:nth-child(n+6):nth-child(-n+14), .kjsea-one-view .kjsea-learners-grid td:nth-child(n+6):nth-child(-n+14) { width: 4.5%; }
+.kjsea-one-view .kjsea-learners-grid th:nth-child(15), .kjsea-one-view .kjsea-learners-grid td:nth-child(15) { width: 7.5%; }
+.kjsea-one-view .kjsea-learners-grid .kjsea-learner-name { min-width: 0 !important; overflow-wrap: anywhere; }
+@media (max-width: 900px) {
+  .kjsea-one-view .kjsea-summary-cards { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .kjsea-one-view .kjsea-results-table-card > div:nth-child(2) { overflow-x: auto !important; }
+  .kjsea-one-view .kjsea-results-table-card table,
+  .kjsea-one-view .kjsea-learners-grid { min-width: 900px !important; }
+}
