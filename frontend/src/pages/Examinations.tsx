@@ -231,6 +231,7 @@ function KJSEAAnalysisTab() {
   const [data, setData] = useState<KJSEAAnalysis | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [expandedLearner, setExpandedLearner] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setBusy(true); setError(null)
@@ -254,6 +255,17 @@ function KJSEAAnalysisTab() {
   const tableStyle: React.CSSProperties = { width: '100%', borderCollapse: 'separate', borderSpacing: 0, minWidth: '650px' }
   const headCell: React.CSSProperties = { background: '#2949a6', color: '#fff', padding: '12px 14px', textAlign: 'left', fontSize: '.82rem', whiteSpace: 'nowrap' }
   const cell: React.CSSProperties = { padding: '11px 14px', borderBottom: '1px solid #e4eaf5', color: '#263653', fontSize: '.88rem' }
+  const learningAreas = [
+    { code: 'ENG', label: 'English' },
+    { code: 'KIS', label: 'Kiswahili' },
+    { code: 'MAT', label: 'Mathematics' },
+    { code: 'INS', label: 'Integrated Science' },
+    { code: 'AGN', label: 'Agriculture & Nutrition' },
+    { code: 'SST', label: 'Social Studies' },
+    { code: 'CRE', label: 'CRE' },
+    { code: 'CAS', label: 'Creative Arts & Sports' },
+    { code: 'PTS', label: 'Pre-technical Studies' },
+  ] as const
 
   return <section className="section" style={{ display: 'grid', gap: '18px' }}>
     <div style={{ borderRadius: '18px', padding: '24px clamp(16px,3vw,32px)', color: '#fff', background: 'linear-gradient(120deg,#192b79 0%,#2458b7 52%,#0099a8 100%)', boxShadow: '0 10px 28px rgba(31,65,145,.2)', position: 'relative', overflow: 'hidden' }}>
@@ -313,11 +325,28 @@ function KJSEAAnalysisTab() {
 
       <div className="card" style={{ padding: '16px', border: '1px solid #f2dfd1' }}>
         <h3 style={{ ...sectionTitle, color: '#b44e20' }}>Ranked learner list — highest to lowest</h3>
-        <div style={{ overflowX: 'auto', borderRadius: '12px' }}><table style={{ ...tableStyle, minWidth: '920px' }}><thead><tr>{['Rank','Assessment no.','Learner','Gender','Stream','Total points','Original position'].map(h => <th key={h} style={{ ...headCell, background: '#bd5527' }}>{h}</th>)}</tr></thead>
-          <tbody>{rows.map((item,index) => <tr key={item.assessment_number} style={{ background: index % 2 ? '#fff8ed' : '#fff' }}>
-            <td style={cell}><span style={{ display: 'inline-flex', minWidth: '28px', justifyContent: 'center', padding: '4px 8px', borderRadius: '999px', color: '#fff', background: index < 3 ? '#e49a16' : '#5577b8', fontWeight: 850 }}>{index + 1}</span></td>
-            <td style={{ ...cell, whiteSpace: 'nowrap' }}>{item.assessment_number}</td><td style={{ ...cell, fontWeight: 750, whiteSpace: 'nowrap' }}>{item.learner_name}</td><td style={cell}>{item.gender}</td><td style={cell}>{item.stream}</td><td style={{ ...cell, fontWeight: 900, color: '#087b69' }}>{item.total_points}</td><td style={cell}>{item.position ?? '—'}</td>
-          </tr>)}</tbody></table></div>
+        <div style={{ overflowX: 'auto', borderRadius: '12px' }}><table style={{ ...tableStyle, minWidth: '1020px' }}><thead><tr>{['Rank','Assessment no.','Learner','Gender','Stream','Total points','Original position','Learning-area results'].map(h => <th key={h} style={{ ...headCell, background: '#bd5527' }}>{h}</th>)}</tr></thead>
+          <tbody>{rows.map((item,index) => {
+            const isExpanded = expandedLearner === item.assessment_number
+            return <>
+              <tr key={item.assessment_number} style={{ background: index % 2 ? '#fff8ed' : '#fff' }}>
+                <td style={cell}><span style={{ display: 'inline-flex', minWidth: '28px', justifyContent: 'center', padding: '4px 8px', borderRadius: '999px', color: '#fff', background: index < 3 ? '#e49a16' : '#5577b8', fontWeight: 850 }}>{index + 1}</span></td>
+                <td style={{ ...cell, whiteSpace: 'nowrap' }}>{item.assessment_number}</td><td style={{ ...cell, fontWeight: 750, whiteSpace: 'nowrap' }}>{item.learner_name}</td><td style={cell}>{item.gender}</td><td style={cell}>{item.stream}</td><td style={{ ...cell, fontWeight: 900, color: '#087b69' }}>{item.total_points}</td><td style={cell}>{item.position ?? '—'}</td>
+                <td style={cell}><button className="button button--secondary button--sm" onClick={() => setExpandedLearner(isExpanded ? null : item.assessment_number)}>{isExpanded ? 'Hide 9 results' : 'View 9 results'}</button></td>
+              </tr>
+              {isExpanded && <tr key={item.assessment_number + '-areas'}><td colSpan={8} style={{ padding: '14px', background: '#f1f7ff', borderBottom: '1px solid #dce8f8' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(125px,1fr))', gap: '9px' }}>
+                  {learningAreas.map(area => {
+                    const value = item.learning_area_levels?.[area.code] ?? item.learning_area_levels?.[area.code.toLowerCase()]
+                    return <div key={area.code} style={{ padding: '10px 12px', borderRadius: '10px', background: '#fff', border: '1px solid #d7e5f6' }}>
+                      <div style={{ color: '#526681', fontSize: '.72rem', fontWeight: 800 }}>{area.code} · {area.label}</div>
+                      <div style={{ color: '#173b83', fontSize: '1.25rem', fontWeight: 900, marginTop: '3px' }}>{value ?? '—'}</div>
+                    </div>
+                  })}
+                </div>
+              </td></tr>}
+            </>
+          })}</tbody></table></div>
         {!rows.length && <p style={{ padding: '18px', textAlign: 'center', color: '#64748b' }}>No learners match the selected filters.</p>}
       </div>
     </>}
