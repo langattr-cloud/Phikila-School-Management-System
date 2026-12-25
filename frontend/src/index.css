@@ -1047,6 +1047,21 @@ a {
   .topbar__menu {
     display: none;
   }
+  .topbar__sidebar-toggle { display: inline-flex; flex: 0 0 auto; }
+  .app-shell--sidebar-collapsed .sidebar--desktop { width: 76px; padding: var(--space-3) 10px; align-items: center; }
+  .app-shell--sidebar-collapsed .sidebar__brand { justify-content: center; width: 100%; }
+  .app-shell--sidebar-collapsed .sidebar__group-label,
+  .app-shell--sidebar-collapsed .sidebar__link-label,
+  .app-shell--sidebar-collapsed .sidebar__account-profile > div,
+  .app-shell--sidebar-collapsed .sidebar__account .button { display: none; }
+  .app-shell--sidebar-collapsed .sidebar__group,
+  .app-shell--sidebar-collapsed .sidebar__list,
+  .app-shell--sidebar-collapsed .sidebar__account { width: 100%; }
+  .app-shell--sidebar-collapsed .sidebar__link { justify-content: center; padding: 0.7rem 0.4rem; border-left-width: 0; }
+  .app-shell--sidebar-collapsed .sidebar__account { display: flex; justify-content: center; }
+  .app-shell--sidebar-collapsed .sidebar__account-profile { justify-content: center; }
+  .app-shell--sidebar-collapsed .app-shell__content { max-width: none; padding-left: clamp(16px, 2vw, 32px); padding-right: clamp(16px, 2vw, 32px); }
+
 
   .topbar {
     padding: var(--space-3) var(--space-5);
