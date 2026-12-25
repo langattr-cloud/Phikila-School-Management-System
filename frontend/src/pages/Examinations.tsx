@@ -473,7 +473,6 @@ function KJSEAAnalysisTab() {
         {!rows.length && <p style={{ padding: '18px', textAlign: 'center', color: '#64748b' }}>No learners match the selected filters.</p>}
       </div>
     </>}
-    </>}
   </section>
 }
 
