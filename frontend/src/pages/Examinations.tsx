@@ -367,7 +367,7 @@ function KJSEAAnalysisTab() {
     </div>
 
     {busy ? <div className="card" style={{ padding: '28px', textAlign: 'center', color: '#31559c' }}>Loading KJSEA analysis…</div> : data && <>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(155px,1fr))', gap: '12px' }}>
+      <div className="kjsea-summary-cards" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: '12px', width: '100%' }}>
         {([
           { label: 'Learners', value: rows.length.toLocaleString(), bg: 'linear-gradient(135deg,#087fc4,#19b4d1)', hint: 'Matching filters' },
           { label: 'Average points', value: mean, bg: 'linear-gradient(135deg,#07866f,#22b99a)', hint: 'Mean total points' },
