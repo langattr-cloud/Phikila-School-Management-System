@@ -234,6 +234,8 @@ function KJSEAAnalysisTab() {
   const [learnerSearch, setLearnerSearch] = useState('')
   const [analysisView, setAnalysisView] = useState('learners')
   const [expandedLearner, setExpandedLearner] = useState<string | null>(null)
+  const [rankingGender, setRankingGender] = useState('All')
+  const [rankingStream, setRankingStream] = useState('All')
 
   const load = useCallback(async () => {
     setBusy(true); setError(null)
@@ -284,6 +286,12 @@ function KJSEAAnalysisTab() {
   const boys = rows.filter(item => /^m/i.test(item.gender))
   const girls = rows.filter(item => /^f/i.test(item.gender))
   const streamGroups = [...new Set(rows.map(item => item.stream).filter(Boolean))].sort((a,b) => a.localeCompare(b))
+  const rankingRows = rows.filter(item =>
+    (rankingGender === 'All' || (rankingGender === 'Boys' ? /^m/i.test(item.gender) : /^f/i.test(item.gender))) &&
+    (rankingStream === 'All' || item.stream === rankingStream)
+  ).slice().sort((a,b) => b.total_points - a.total_points || a.learner_name.localeCompare(b.learner_name))
+  const rankingPosition = (index: number) => index === 0 || rankingRows[index].total_points !== rankingRows[index - 1].total_points
+    ? index + 1 : rankingPosition(index - 1)
 
   const tableRows = rows.filter(item => {
     const q = learnerSearch.trim().toLowerCase()
@@ -438,30 +446,26 @@ function KJSEAAnalysisTab() {
       </div>
 
       <div className="card" style={{ display: analysisView === 'ranked' ? undefined : 'none', padding: '16px', border: '1px solid #f2dfd1' }}>
-        <h3 style={{ ...sectionTitle, color: '#b44e20' }}>Ranked learner list — highest to lowest</h3>
-        <div style={{ overflowX: 'auto', borderRadius: '12px' }}><table style={{ ...tableStyle, minWidth: '1020px' }}><thead><tr>{['Rank','Assessment no.','Learner','Gender','Stream','Total points','Original position','Learning-area results'].map(h => <th key={h} style={{ ...headCell, background: '#bd5527' }}>{h}</th>)}</tr></thead>
-          <tbody>{rows.map((item,index) => {
-            const isExpanded = expandedLearner === item.assessment_number
-            return <>
-              <tr key={item.assessment_number} style={{ background: index % 2 ? '#fff8ed' : '#fff' }}>
-                <td style={cell}><span style={{ display: 'inline-flex', minWidth: '28px', justifyContent: 'center', padding: '4px 8px', borderRadius: '999px', color: '#fff', background: index < 3 ? '#e49a16' : '#5577b8', fontWeight: 850 }}>{index + 1}</span></td>
-                <td style={{ ...cell, whiteSpace: 'nowrap' }}>{item.assessment_number}</td><td style={{ ...cell, fontWeight: 750, whiteSpace: 'nowrap' }}>{item.learner_name}</td><td style={cell}>{item.gender}</td><td style={cell}>{item.stream}</td><td style={{ ...cell, fontWeight: 900, color: '#087b69' }}>{item.total_points}</td><td style={cell}>{item.position ?? '—'}</td>
-                <td style={cell}><button className="button button--secondary button--sm" onClick={() => setExpandedLearner(isExpanded ? null : item.assessment_number)}>{isExpanded ? 'Hide 9 results' : 'View 9 results'}</button></td>
-              </tr>
-              {isExpanded && <tr key={item.assessment_number + '-areas'}><td colSpan={8} style={{ padding: '14px', background: '#f1f7ff', borderBottom: '1px solid #dce8f8' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(125px,1fr))', gap: '9px' }}>
-                  {learningAreas.map(area => {
-                    const value = item.learning_area_levels?.[area.code] ?? item.learning_area_levels?.[area.code.toLowerCase()]
-                    return <div key={area.code} style={{ padding: '10px 12px', borderRadius: '10px', background: '#fff', border: '1px solid #d7e5f6' }}>
-                      <div style={{ color: '#526681', fontSize: '.72rem', fontWeight: 800 }}>{area.code} · {area.label}</div>
-                      <div style={{ color: '#173b83', fontSize: '1.25rem', fontWeight: 900, marginTop: '3px' }}>{value ?? '—'}</div>
-                    </div>
-                  })}
-                </div>
-              </td></tr>}
-            </>
-          })}</tbody></table></div>
-        {!rows.length && <p style={{ padding: '18px', textAlign: 'center', color: '#64748b' }}>No learners match the selected filters.</p>}
+        <h3 style={{ ...sectionTitle, color: '#b44e20' }}>Ranking & subject performance</h3>
+        <p style={{ margin: '-4px 0 12px', color: '#64748b', fontSize: '.85rem' }}>Choose boys, girls, a stream, or combine both. Ranks are recalculated within the selected group; tied totals share the same rank.</p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: '10px', marginBottom: '14px' }}>
+          <label className="field"><span className="field__label">Rank by gender</span><select className="input" value={rankingGender} onChange={event => setRankingGender(event.target.value)}><option value="All">Boys and girls</option><option value="Boys">Boys only</option><option value="Girls">Girls only</option></select></label>
+          <label className="field"><span className="field__label">Rank by stream</span><select className="input" value={rankingStream} onChange={event => setRankingStream(event.target.value)}><option value="All">All streams</option>{streams.map(item => <option key={item}>{item}</option>)}</select></label>
+          <div style={{ alignSelf: 'end', color: '#526681', fontSize: '.85rem', padding: '10px 0' }}>Showing {rankingRows.length} learners</div>
+          <button className="button button--secondary" style={{ alignSelf: 'end' }} onClick={() => window.print()}>Print selected ranking</button>
+        </div>
+        <div style={{ overflowX: 'auto', borderRadius: '12px' }}><table style={{ ...tableStyle, minWidth: '1180px' }}><thead><tr>{['Rank','Assessment no.','Class','Learner','Gender',...learningAreas.map(area => area.code),'Total'].map(h => <th key={h} style={{ ...headCell, background: '#bd5527', textAlign: 'center' }}>{h}</th>)}</tr></thead>
+          <tbody>{rankingRows.map((item,index) => <tr key={item.assessment_number} style={{ background: index % 2 ? '#fff8ed' : '#fff' }}>
+            <td style={{ ...cell, textAlign: 'center', fontWeight: 900 }}>{rankingPosition(index)}</td>
+            <td style={{ ...cell, whiteSpace: 'nowrap' }}>{item.assessment_number}</td><td style={{ ...cell, textAlign: 'center' }}>{item.stream || '—'}</td><td style={{ ...cell, fontWeight: 750, whiteSpace: 'nowrap' }}>{item.learner_name}</td><td style={{ ...cell, textAlign: 'center' }}>{/^m/i.test(item.gender) ? 'M' : /^f/i.test(item.gender) ? 'F' : item.gender}</td>
+            {learningAreas.map(area => <td key={area.code} style={{ ...cell, textAlign: 'center', fontWeight: 700 }}>{scoreFor(item,area.code) ?? '—'}</td>)}
+            <td style={{ ...cell, textAlign: 'center', fontWeight: 900, color: '#087b69' }}>{item.total_points}</td>
+          </tr>)}</tbody></table></div>
+        {!rankingRows.length && <p style={{ padding: '18px', textAlign: 'center', color: '#64748b' }}>No learners match this gender and stream selection.</p>}
+        <h4 style={{ margin: '18px 0 8px', color: '#173b83' }}>Subject means for selected group</h4>
+        <div style={{ overflowX: 'auto' }}><table style={tableStyle}><thead><tr>{['Learning area','Learners with result','Mean points'].map(h => <th key={h} style={headCell}>{h}</th>)}</tr></thead><tbody>
+          {learningAreas.map((area,index) => { const count=rankingRows.filter(item => scoreFor(item,area.code)!==null).length; const average=meanFor(rankingRows,area.code); return <tr key={area.code} style={{background:index%2?'#fff8ed':'#fff'}}><td style={{...cell,fontWeight:800}}>{area.code} — {area.label}</td><td style={cell}>{count}</td><td style={{...cell,fontWeight:900,color:'#087b69'}}>{average===null?'—':average.toFixed(2)}</td></tr>})}
+        </tbody></table></div>
       </div>
     </>}
     </>}
