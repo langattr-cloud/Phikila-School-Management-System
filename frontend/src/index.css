@@ -1111,7 +1111,7 @@ a {
 .kjsea-learners-grid tbody tr:nth-child(even) { background: #f2f7ff; }
 .kjsea-learners-grid tbody tr:hover { background: #fff4dc; }
 .kjsea-learners-grid .kjsea-pos { font-weight: 800; color: #234b9b; }
-.kjsea-learners-grid .kjsea-learner-name { text-align: left; font-weight: 750; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.kjsea-learners-grid .kjsea-learner-name { text-align: left; font-weight: 850; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .kjsea-learners-grid .kjsea-score { font-weight: 700; color: #087b69; }
 .kjsea-learners-grid .kjsea-total { font-weight: 900; color: #fff; background: #087b69; }
 @media print {
@@ -1120,15 +1120,31 @@ a {
   .kjsea-learners-grid th { position: static; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 
+/* Improve legibility of the all-learners report without sacrificing the single-view layout. */
+.kjsea-one-view .kjsea-results-table-card > div:first-child strong,
+.kjsea-one-view .kjsea-results-table-card > div:first-child h3 {
+  font-size: 1.02rem !important;
+  font-weight: 900 !important;
+  letter-spacing: .01em;
+}
+.kjsea-one-view .kjsea-results-table-card > div:first-child {
+  font-size: .9rem;
+  font-weight: 650;
+}
+.kjsea-one-view .kjsea-results-table-card button {
+  font-size: .82rem;
+  font-weight: 750;
+}
+
 /* Single-view KJSEA workspace: compact analytics and a continuously visible learner grid. */
 .kjsea-one-view { gap: 6px !important; }
 .kjsea-one-view > .card { padding: 8px !important; margin: 0 !important; }
 .kjsea-one-view h3 { margin: 0 0 5px !important; font-size: .92rem !important; }
 .kjsea-one-view p { margin: 0 0 5px !important; }
 .kjsea-one-view .kjsea-results-table-card { order: 1; }
-.kjsea-one-view .kjsea-learners-grid { min-width: 0; width: 100%; table-layout: fixed; font-size: .7rem; }
-.kjsea-one-view .kjsea-learners-grid th { padding: 5px 2px; }
-.kjsea-one-view .kjsea-learners-grid td { padding: 4px 2px; }
+.kjsea-one-view .kjsea-learners-grid { min-width: 0; width: 100%; table-layout: fixed; font-size: .78rem; font-weight: 650; }
+.kjsea-one-view .kjsea-learners-grid th { padding: 6px 3px; font-size: .78rem; font-weight: 900; }
+.kjsea-one-view .kjsea-learners-grid td { padding: 5px 3px; font-weight: 650; }
 .kjsea-one-view > div:first-child { padding: 9px 12px !important; }
 .kjsea-one-view > div:first-child h2 { font-size: 1.1rem !important; }
 .kjsea-one-view > div:first-child p { margin-top: 4px !important; }
