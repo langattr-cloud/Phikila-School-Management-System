@@ -232,6 +232,8 @@ function KJSEAAnalysisTab() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [expandedLearner, setExpandedLearner] = useState<string | null>(null)
+  const [resultsTableView, setResultsTableView] = useState(false)
+  const [learnerSearch, setLearnerSearch] = useState('')
 
   const load = useCallback(async () => {
     setBusy(true); setError(null)
@@ -271,6 +273,11 @@ function KJSEAAnalysisTab() {
     { code: 'PTS', label: 'Pre-technical Studies' },
   ] as const
 
+  const tableRows = rows.filter(item => {
+    const q = learnerSearch.trim().toLowerCase()
+    return !q || item.learner_name.toLowerCase().includes(q) || item.assessment_number.toLowerCase().includes(q) || item.stream.toLowerCase().includes(q)
+  })
+
   return <section className="section" style={{ display: 'grid', gap: '18px' }}>
     <div style={{ borderRadius: '18px', padding: '24px clamp(16px,3vw,32px)', color: '#fff', background: 'linear-gradient(120deg,#192b79 0%,#2458b7 52%,#0099a8 100%)', boxShadow: '0 10px 28px rgba(31,65,145,.2)', position: 'relative', overflow: 'hidden' }}>
       <div style={{ position: 'absolute', right: '-35px', top: '-70px', width: '210px', height: '210px', borderRadius: '50%', background: 'rgba(255,255,255,.09)' }} />
@@ -288,6 +295,53 @@ function KJSEAAnalysisTab() {
 
     {error && <Alert tone="error">{error}</Alert>}
 
+    <div className="card" style={{ padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+      <div style={{ fontWeight: 800, color: '#173b83' }}>KJSEA learner results</div>
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        <button className={resultsTableView ? 'button button--secondary button--sm' : 'button button--primary button--sm'} onClick={() => setResultsTableView(false)}>Analysis dashboard</button>
+        <button className={resultsTableView ? 'button button--primary button--sm' : 'button button--secondary button--sm'} onClick={() => setResultsTableView(true)}>Full learner results table</button>
+      </div>
+    </div>
+
+    {resultsTableView && <>
+      <div className="card" style={{ padding: '16px', border: '1px solid #d9e5fa', background: '#f5f8ff' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: '12px', alignItems: 'end' }}>
+          <label className="field"><span className="field__label">Search learner, assessment number or class</span><input className="input" value={learnerSearch} onChange={event => setLearnerSearch(event.target.value)} placeholder="Type to search…" /></label>
+          <label className="field"><span className="field__label">Assessment year</span><input className="input" type="number" value={year} onChange={event => setYear(event.target.value)} /></label>
+          <label className="field"><span className="field__label">Gender</span><select className="input" value={gender} onChange={event => setGender(event.target.value)}><option>All</option><option>Female</option><option>Male</option><option>Not recorded</option></select></label>
+          <label className="field"><span className="field__label">Class</span><select className="input" value={stream} onChange={event => setStream(event.target.value)}><option>All</option>{streams.map(item => <option key={item}>{item}</option>)}</select></label>
+          <button className="button button--secondary" onClick={() => window.print()}>Print table</button>
+        </div>
+      </div>
+      {busy ? <div className="card" style={{ padding: '28px', textAlign: 'center' }}>Loading learner results…</div> : data && <div className="card kjsea-results-table-card" style={{ padding: '12px', border: '1px solid #dbe6f5' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', padding: '8px 6px 14px' }}>
+          <div><h3 style={{ margin: 0, color: '#173b83' }}>KJSEA ALL LEARNERS RESULTS — {year}</h3><div style={{ color: '#64748b', fontSize: '.85rem', marginTop: '4px' }}>Showing {tableRows.length} of {rows.length} learners · nine learning areas</div></div>
+          <button className="button button--secondary button--sm" onClick={() => { setLearnerSearch(''); setGender('All'); setStream('All') }}>Clear filters</button>
+        </div>
+        <div style={{ overflow: 'auto', maxHeight: '72vh', border: '1px solid #dbe4f0', borderRadius: '10px' }}>
+          <table className="kjsea-learners-grid">
+            <thead><tr>{['POS.','Assessment No.','Class','Learner Name','Gender','ENG','KIS','MAT','INS','AGN','SST','CRE','CAS','PTS','TOTAL'].map(label => <th key={label}>{label}</th>)}</tr></thead>
+            <tbody>{tableRows.map(item => {
+              const areas = item.learning_area_levels ?? {}
+              const areaValue = (code: string) => areas[code] ?? areas[code.toLowerCase()] ?? '—'
+              const genderLabel = item.gender.toLowerCase().startsWith('f') ? 'F' : item.gender.toLowerCase().startsWith('m') ? 'M' : item.gender
+              return <tr key={item.assessment_number}>
+                <td className="kjsea-pos">{item.rank}</td>
+                <td>{item.assessment_number}</td>
+                <td>{item.stream || '—'}</td>
+                <td className="kjsea-learner-name">{item.learner_name}</td>
+                <td>{genderLabel}</td>
+                {['ENG','KIS','MAT','INS','AGN','SST','CRE','CAS','PTS'].map(code => <td className="kjsea-score" key={code}>{areaValue(code)}</td>)}
+                <td className="kjsea-total">{item.total_points}</td>
+              </tr>
+            })}</tbody>
+          </table>
+          {!tableRows.length && <p style={{ padding: '22px', textAlign: 'center', color: '#64748b' }}>No learners match the selected filters.</p>}
+        </div>
+      </div>}
+    </>}
+
+    {!resultsTableView && <>
     <div className="card" style={{ padding: '16px', border: '1px solid #d9e5fa', background: 'linear-gradient(135deg,#f3f7ff,#fff 70%)' }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(155px,1fr))', gap: '12px', alignItems: 'end' }}>
         <label className="field"><span className="field__label" style={{ color: '#2949a6', fontWeight: 800 }}>Assessment year</span><input className="input" type="number" min="2000" max="2100" value={year} onChange={event => setYear(event.target.value)} /></label>
@@ -353,6 +407,7 @@ function KJSEAAnalysisTab() {
           })}</tbody></table></div>
         {!rows.length && <p style={{ padding: '18px', textAlign: 'center', color: '#64748b' }}>No learners match the selected filters.</p>}
       </div>
+    </>}
     </>}
   </section>
 }
