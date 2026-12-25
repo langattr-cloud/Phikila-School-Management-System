@@ -13,7 +13,7 @@ export default function ExaminationsPage() {
   const [series, setSeries] = useState<ExamSeries[]>([])
   const [exams, setExams] = useState<Examination[]>([])
   const [selected, setSelected] = useState<Examination | null>(null)
-  const [tab, setTab] = useState<Tab>('setup')
+  const [tab, setTab] = useState<Tab>(() => new URLSearchParams(window.location.search).get('tab') === 'kjsea' ? 'kjsea' : 'setup')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
