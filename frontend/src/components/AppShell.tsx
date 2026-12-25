@@ -73,6 +73,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const accountName = displayName(user)
   const accountInitial = accountName.trim().charAt(0).toUpperCase() || 'P'
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => typeof window !== 'undefined' && window.localStorage.getItem('phikila.sidebar-collapsed') === 'true')
   const [signingOut, setSigningOut] = useState(false)
   const [offline, setOffline] = useState(typeof navigator !== 'undefined' ? navigator.onLine === false : false)
   const [theme, setTheme] = useState<'light' | 'dark'>(() => typeof window !== 'undefined' && window.localStorage.getItem('phikila.theme') === 'dark' ? 'dark' : 'light')
@@ -167,7 +168,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <li key={item.to}>
         <Link to={item.to} className={`sidebar__link ${active ? 'sidebar__link--active' : ''}`.trim()} aria-current={active ? 'page' : undefined}>
           {item.icon && <span className="sidebar__icon" aria-hidden="true">{item.icon}</span>}
-          {item.label}
+          <span className="sidebar__link-label">{item.label}</span>
         </Link>
       </li>
     )
@@ -201,10 +202,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   )
 
   return (
-    <div className={`app-shell ${pathname === '/timetable' || pathname === '/timetable-manager' ? 'app-shell--timetable-fullscreen' : ''}`.trim()}>
+    <div className={`app-shell ${pathname === '/timetable' || pathname === '/timetable-manager' ? 'app-shell--timetable-fullscreen' : ''} ${sidebarCollapsed ? 'app-shell--sidebar-collapsed' : ''}`.trim()}>
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <aside className="sidebar sidebar--desktop">
-        <div className="sidebar__brand"><Logo size={34} tone="dark" /></div>
+        <div className="sidebar__brand">{sidebarCollapsed ? <LogoMark size={32} /> : <Logo size={34} tone="dark" />}</div>
         {navigation}
         {accountBlock}
       </aside>
@@ -213,7 +214,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button ref={menuButtonRef} type="button" className="icon-button topbar__menu" onClick={() => setDrawerOpen(true)} aria-label="Open navigation menu" aria-expanded={drawerOpen} aria-controls="mobile-navigation">
             <MenuIcon />
           </button>
-          <span className="topbar__title"><LogoMark size={26} /><span>Phikila</span></span>
+          <button type="button" className="icon-button topbar__sidebar-toggle" onClick={() => setSidebarCollapsed(value => { const next = !value; window.localStorage.setItem('phikila.sidebar-collapsed', String(next)); return next })} aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-pressed={sidebarCollapsed}><MenuIcon /></button><span className="topbar__title"><LogoMark size={26} /><span>Phikila</span></span>
           {isSuperAdmin && platformSession?.schools?.length ? (
             <label className="topbar__school-switch" style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 12, fontSize: 13 }}>
               <span>School workspace</span>
