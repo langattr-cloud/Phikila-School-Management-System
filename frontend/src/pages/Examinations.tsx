@@ -356,7 +356,7 @@ function KJSEAAnalysisTab() {
       </div>}
     </>}
 
-    <>
+    {analysisView !== 'learners' && <>
     <div className="card" style={{ padding: '16px', border: '1px solid #d9e5fa', background: 'linear-gradient(135deg,#f3f7ff,#fff 70%)' }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(155px,1fr))', gap: '12px', alignItems: 'end' }}>
         <label className="field"><span className="field__label" style={{ color: '#2949a6', fontWeight: 800 }}>Assessment year</span><input className="input" type="number" min="2000" max="2100" value={year} onChange={event => setYear(event.target.value)} /></label>
@@ -472,6 +472,7 @@ function KJSEAAnalysisTab() {
           })}</tbody></table></div>
         {!rows.length && <p style={{ padding: '18px', textAlign: 'center', color: '#64748b' }}>No learners match the selected filters.</p>}
       </div>
+    </>}
     </>}
   </section>
 }
